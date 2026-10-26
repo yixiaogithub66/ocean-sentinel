@@ -18,7 +18,7 @@ from PIL import Image as PillowImage
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -62,7 +62,6 @@ def register_fonts(font_directory: Path) -> None:
 
 
 def make_styles() -> dict[str, ParagraphStyle]:
-    styles = getSampleStyleSheet()
     base = ParagraphStyle(
         "ChineseBody",
         fontName="ReportSong",
@@ -503,7 +502,7 @@ def screenshot_flowables(
     files = sorted([*directory.glob("*.png"), *directory.glob("*.jpg")])[:3]
     if not files:
         return []
-    items: list[Flowable] = [Paragraph("系统实际运行界面", styles["h3"])]
+    items: list[Flowable] = [PageBreak()]
     labels = {
         "dashboard": "历史资料概览与海温网格展示",
         "ai": "自然语言 SQL 与实际执行结果",
@@ -515,9 +514,9 @@ def screenshot_flowables(
             w, h = source.size
         image_width = min(WIDTH, w)
         image_height = image_width * h / w
-        if image_height > 286:
-            image_width *= 286 / image_height
-            image_height = 286
+        if image_height > 620:
+            image_width *= 620 / image_height
+            image_height = 620
         figure = Image(str(path), width=image_width, height=image_height)
         label = next(
             (text for key, text in labels.items() if key in path.stem.lower()),
@@ -526,6 +525,11 @@ def screenshot_flowables(
         items.append(
             KeepTogether(
                 [
+                    *(
+                        [Paragraph("系统实际运行界面", styles["h3"])]
+                        if index == 1
+                        else []
+                    ),
                     figure,
                     Paragraph(
                         f"图 3-{index}  {label}（本地运行截图）", styles["caption"]
@@ -533,6 +537,7 @@ def screenshot_flowables(
                 ]
             )
         )
+        items.append(PageBreak())
     return items
 
 
@@ -587,7 +592,7 @@ def build(
     index = first_heading
     while index < len(lines):
         line = lines[index]
-        if line.startswith("## ") or line.startswith("### "):
+        if line.startswith(("## ", "### ")):
             flush()
             name = line.lstrip("# ")
             if name.startswith("十三、") and not inserted_screens:
@@ -601,9 +606,11 @@ def build(
                 heading.report_bookmark = f"section_{heading_number}"
             story.append(heading)
             if name.startswith("五、") and not inserted_er:
+                story.pop()  # Keep the section heading on the same page as its figure.
                 story.append(
                     KeepTogether(
                         [
+                            heading,
                             ERDiagram(),
                             Paragraph(
                                 "图 2  主要实体关联与运行记录分离", styles["caption"]

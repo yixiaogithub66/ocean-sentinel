@@ -5,8 +5,8 @@ from app.services.sql_guard import UnsafeSQL, validate_sql
 
 
 @pytest.mark.parametrize("query", [
-    "SELECT point_name, sst FROM v_latest_observations ORDER BY sst DESC LIMIT 5",
-    "SELECT area_name, ROUND(AVG(sst)::numeric, 2) FROM v_observations GROUP BY area_name",
+    "SELECT point_name, sst FROM v_latest_observations WHERE sst > 5 AND anomaly IS NOT NULL ORDER BY sst DESC LIMIT 5",
+    "SELECT area_name, ROUND(AVG(sst)::numeric, 2) FROM v_observations WHERE anomaly > 2 OR NOT sst >= 5 GROUP BY area_name",
     "WITH q AS (SELECT * FROM v_observations) SELECT COUNT(*) FROM q",
     "SELECT observed_on, AVG(sst) OVER (ORDER BY observed_on ROWS 6 PRECEDING) FROM v_observations",
     "SELECT date_trunc('month', observed_on), AVG(sst) FROM public.v_observations GROUP BY 1",

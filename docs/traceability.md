@@ -9,7 +9,7 @@
 | 逻辑结构设计、函数依赖与规范化 | DR-01–06 | `docs/database-design.md` 规范化与受控冗余说明 | 主/候选键、数据字典及触发器一致性 |
 | PostgreSQL物理建库与迁移 | Q-01–02 | `backend/alembic/`、`scripts/local_database.py` | `alembic upgrade head`；`alembic check`无新增操作 |
 | 实体、参照、域完整性 | DR-01–06 | `models.py` CHECK/UNIQUE/FK；初始迁移 | `test_database.py`唯一键、NaN/Inf/越界、孤儿记录测试 |
-| 索引与查询设计 | FR-02–04、Q-03 | `models.py`复合索引；`api/science.py`分页/聚合/window function | 实际数据上的EXPLAIN与耗时由lead记录；未测不报性能数字 |
+| 索引与查询设计 | FR-02–04、Q-03 | `models.py`复合索引；`api/science.py`分页/聚合/window function | 实际EXPLAIN与7次测量见evidence/query-benchmark.json及verification.md |
 | 数据库视图与最小信息暴露 | FR-11、DR-07 | `8c71e90ca4bf_semantic_views_and_immutability.py`五个视图 | `test_safe_views_exclude_user_and_secret_fields`；reader权限拒绝基本表另见verification |
 | 数据库触发器 | DR-05–06 | 历史坐标与预测一致性两个PL/pgSQL函数/触发器 | `test_historical_point_coordinate_trigger`、`test_forecast_target_date_trigger` |
 | 多表连接与聚合 | FR-02–04、FR-08–09 | `api/science.py`；五个v_*视图 | dashboard/series/过滤CSV API集成测试；查询实例见报告 |
@@ -21,7 +21,7 @@
 | 时间序列预测与评估 | FR-09 | `services/forecasting.py`；ForecastRun/Forecast表 | 特征/标签不看未来、间断不插值、验证集选模和校准不使用测试误差；真实指标见verification |
 | 自然语言数据库交互 | FR-10 | `services/ai_query.py`、`api/ai.py` | DeepSeek实际调用证据单独记录，失败时503；无Key不伪造结果 |
 | SQL注入与越权防护 | FR-11 | `services/sql_guard.py`、独立ocean_reader、QueryLog | `tests/test_sql_guard.py`与reader拒绝写入/基础表、超时/行限制的验证 |
-| 前后端完整应用 | FR-01–12、Q-04 | `frontend/`、`backend/app/main.py` | TypeScript检查、生产build与浏览器主要流程由lead记录 |
+| 前后端完整应用 | FR-01–12、Q-04 | `frontend/`、`backend/app/main.py` | TypeScript、生产build通过；真实Edge流程见evidence/browser-verification.json |
 | 部署、复现与课程交付 | Q-01、Q-05–06 | README、启动脚本、依赖锁、迁移、报告 | 干净环境启动步骤、实际版本/命令与已知限制见verification |
 
 ## 自动化证据范围

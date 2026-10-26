@@ -214,5 +214,55 @@
     ],
     "median_ms": 88.75999999999999,
     "p95_ms": 192.03
+  },
+  "deepseek_multicondition_query": {
+    "id": 14,
+    "question": "最新资料日，海温距平大于2摄氏度且海表温度高于20摄氏度的网格，按距平倒序给出最多5个，包含名称、日期和温度。",
+    "sql": "WITH latest AS (SELECT MAX(observed_on) AS d FROM v_latest_observations) SELECT o.point_name AS 名称, o.observed_on AS 日期, ROUND(o.sst::numeric,2) AS 海表温度_摄氏度, ROUND(o.anomaly::numeric,2) AS 海温距平_摄氏度 From v_latest_observations o, latest l WHERE o.observed_on = l.d AND o.anomaly > 2 AND o.sst > 20 ORDER BY o.anomaly DESC LIMIT 5",
+    "executed_sql": "SELECT * FROM (WITH latest AS (SELECT MAX(observed_on) AS d FROM v_latest_observations) SELECT o.point_name AS 名称, o.observed_on AS 日期, ROUND(CAST(o.sst AS DECIMAL), 2) AS 海表温度_摄氏度, ROUND(CAST(o.anomaly AS DECIMAL), 2) AS 海温距平_摄氏度 FROM v_latest_observations AS o, latest AS l WHERE o.observed_on = l.d AND o.anomaly > 2 AND o.sst > 20 ORDER BY o.anomaly DESC LIMIT 5) AS ocean_query LIMIT 501",
+    "columns": [
+      "名称",
+      "日期",
+      "海表温度_摄氏度",
+      "海温距平_摄氏度"
+    ],
+    "rows": [
+      [
+        "网格 29.125°N 123.125°E",
+        "2025-12-31",
+        20.16,
+        4.11
+      ],
+      [
+        "网格 29.125°N 127.125°E",
+        "2025-12-31",
+        23.4,
+        2.73
+      ],
+      [
+        "网格 27.125°N 123.125°E",
+        "2025-12-31",
+        22.13,
+        2.46
+      ],
+      [
+        "网格 25.125°N 123.125°E",
+        "2025-12-31",
+        24.84,
+        2.29
+      ],
+      [
+        "网格 19.125°N 129.125°E",
+        "2025-12-31",
+        28.29,
+        2.09
+      ]
+    ],
+    "row_count": 5,
+    "truncated": false,
+    "elapsed_ms": 934.41,
+    "explanation": "SQL结果对应最新资料日2025-12-31，共返回5条满足海温距平大于2摄氏度且海表温度高于20摄氏度的网格记录，结果未截断。按距平倒序排列，最高为网格29.125°N 123.125°E，距平4.11摄氏度、海表温度20.16摄氏度；最低为网格19.125°N 129.125°E，距平2.09摄氏度、海表温度28.29摄氏度。",
+    "provider": "DeepSeek",
+    "model": "deepseek-flash"
   }
 }

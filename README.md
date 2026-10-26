@@ -25,6 +25,8 @@ cd ocean-sentinel
 新克隆仓库不携带大型原始资料。登录后在“数据管理”发起 NOAA 导入，推荐日期 `2023-01-01` 至 `2025-12-31`，边界 105–135°E / 5–40°N，stride=8。原始分辨率为0.25°，展示抽样间隔为2°。也可在 API 未运行时通过命令行导入：
 
 ```powershell
+./backend/.venv/Scripts/python.exe scripts/import_noaa.py --start 2023-01-01 --end 2025-12-31
+# 只下载缓存（不入库）：
 cd backend
 uv run python scripts/fetch_noaa.py --help
 ```
@@ -79,6 +81,7 @@ npm run build
 
 - [需求规格](docs/requirements.md)、[架构与接口](docs/architecture.md)、[开发流程](docs/development.md)
 - [数据库设计与完整数据字典](docs/database-design.md)、[需求追踪矩阵](docs/traceability.md)
+- [数据库初始化 SQL、结构快照与查询实例](database/README.md)
 - [课程设计报告源稿](docs/course-report.md)、[课程设计报告 PDF](docs/海温智测课程设计报告.pdf)
 - [架构决策](docs/adr.md)、[测试与运行证据](docs/verification.md)
 

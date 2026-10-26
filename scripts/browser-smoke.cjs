@@ -31,6 +31,9 @@ fs.mkdirSync(output, {recursive:true});
   for (const [index, route] of routes.entries()) {
     await page.goto(`http://127.0.0.1:5173/${route}`, {waitUntil:'networkidle'});
     await page.locator('h1').waitFor();
+    if (route === 'forecasts') {
+      await page.waitForFunction(() => !!document.querySelector('.forecast-controls select')?.value);
+    }
     await page.locator('.loading-state').first().waitFor({state:'hidden',timeout:60000});
     await page.screenshot({path:path.join(output,`${String(index+2).padStart(2,'0')}-${route}.png`),fullPage:true});
     evidence.checks.push({route,heading:await page.locator('h1').allTextContents(),horizontal_overflow:await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth+2)});

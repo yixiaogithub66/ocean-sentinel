@@ -2,6 +2,8 @@ $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $LocalDir = Join-Path $ProjectRoot '.local'
 $PythonExe = Join-Path $ProjectRoot 'backend/.venv/Scripts/python.exe'
+$ApiProcess = $null
+$WebProcess = $null
 Push-Location $ProjectRoot
 try {
     & $PythonExe scripts/local_database.py --grant-views
@@ -36,6 +38,16 @@ try {
         Start-Sleep -Milliseconds 500
     }
     if (-not $Ready) { throw 'Services did not become ready. Inspect .local/api.stderr.log and web.stderr.log.' }
+    # Windows venv python.exe can launch a child interpreter. Track the listener,
+    # after proving it is the process we launched or its direct child.
+    foreach ($Service in @(@{name='api';port=8000;launched=$ApiProcess},@{name='web';port=5173;launched=$WebProcess})) {
+        if ($null -eq $Service.launched) { continue }
+        $ListenerPid = (Get-NetTCPConnection -State Listen -LocalPort $Service.port | Select-Object -First 1).OwningProcess
+        $Listener = Get-CimInstance Win32_Process -Filter "ProcessId=$ListenerPid"
+        if ($ListenerPid -ne $Service.launched.Id -and $Listener.ParentProcessId -ne $Service.launched.Id) { throw 'Listener does not belong to the launched application.' }
+        $ActualProcess = Get-Process -Id $ListenerPid
+        @{ pid=$ListenerPid; start_ticks=$ActualProcess.StartTime.ToUniversalTime().Ticks; executable=$Listener.ExecutablePath } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $LocalDir "$($Service.name).process.json")
+    }
     Write-Host '海温智测 http://127.0.0.1:5173 | API http://127.0.0.1:8000/docs'
     Write-Host 'Username: admin. Password is BOOTSTRAP_ADMIN_PASSWORD in .env.'
 } finally { Pop-Location }

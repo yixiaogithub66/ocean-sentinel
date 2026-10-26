@@ -1,0 +1,10 @@
+{
+  "captured_at": "2026-10-26T07:11:22.1015404Z",
+  "passed": true,
+  "method": "Process creation time and listener identity verified, including Windows Python venv child interpreter",
+  "stopped_ports": [
+    8000,
+    5173
+  ],
+  "restarted": true
+}
