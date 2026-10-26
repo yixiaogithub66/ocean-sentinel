@@ -1,0 +1,12 @@
+{
+  "captured_at": "2026-10-26T11:04:33.592574+00:00",
+  "scope": "new Python process using current .env and campus-specific direct routing; does not imply an already-running API has reloaded",
+  "host": "agi.tongji.edu.cn",
+  "model": "DeepSeek-V4.1-Flash",
+  "passed": true,
+  "returned_count": 189608,
+  "elapsed_seconds": 4.17,
+  "explanation_generated": true,
+  "active_imports": 0,
+  "active_forecasts": 0
+}
