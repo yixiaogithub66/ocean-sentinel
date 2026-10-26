@@ -1,0 +1,40 @@
+[project]
+name = "ocean-sentinel-backend"
+version = "1.0.0"
+description = "Traceable ocean analytics and safe natural language SQL"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.34,<1",
+  "sqlalchemy>=2.0,<3",
+  "psycopg[binary]>=3.2,<4",
+  "alembic>=1.14,<2",
+  "pydantic-settings>=2.7,<3",
+  "httpx>=0.28,<1",
+  "numpy>=2.2,<3",
+  "pandas>=2.2,<3",
+  "scikit-learn>=1.6,<2",
+  "sqlglot>=26,<30",
+  "pwdlib[argon2]>=0.2,<1",
+  "pyjwt>=2.10,<3",
+  "python-multipart>=0.0.20",
+  "python-dotenv>=1.0,<2",
+  "scipy>=1.15,<2",
+  "threadpoolctl>=3.5,<4",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3,<10", "pytest-cov>=6,<8", "ruff>=0.9,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["integration: needs the dedicated local PostgreSQL test database"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]

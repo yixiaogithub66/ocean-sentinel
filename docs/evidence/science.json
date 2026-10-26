@@ -1,0 +1,773 @@
+{
+  "recorded_at": "2026-10-26T06:38:05.764226+00:00",
+  "data_kind": "NOAA OISST v2.1 daily Level-4 gridded analysis; not physical stations",
+  "historical_coverage": {
+    "start": "2023-01-01",
+    "end": "2025-12-31",
+    "days": 1096
+  },
+  "bounds": {
+    "west": 105.0,
+    "east": 135.0,
+    "south": 5.0,
+    "north": 40.0
+  },
+  "native_resolution_degrees": 0.25,
+  "stride": 8,
+  "display_spacing_degrees": 2.0,
+  "primary_import": {
+    "run_id": 1,
+    "status": "completed",
+    "records_imported": 189608,
+    "records_skipped_land_missing": 106312,
+    "elapsed_seconds": 99.005
+  },
+  "files": [
+    {
+      "dataset_id": "ncdcOisst21Agg",
+      "source_code": "noaa-oisst-v2.1-final",
+      "product": "NOAA OISST v2.1 final; 0.25-degree Level-4 gridded analysis",
+      "point_kind": "analysis_cell",
+      "url": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.csv?sst%5B(2023-01-01T12:00:00Z):1:(2023-12-31T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D,anom%5B(2023-01-01T12:00:00Z):1:(2023-12-31T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D",
+      "metadata_url": "https://coastwatch.pfeg.noaa.gov/erddap/info/ncdcOisst21Agg/index.json",
+      "fetched_at": "2026-10-26T06:28:55.782133+00:00",
+      "sha256": "bd67fa171cc3fe99879568f218478887f61d530914cd4f6343a1e4be6eba4c44",
+      "bytes": 4949201,
+      "filename": "oisst_v21_20230101_20231231_3e940d4de4c2.csv",
+      "start_date": "2023-01-01",
+      "end_date": "2023-12-31",
+      "bounds": {
+        "west": 105.0,
+        "east": 135.0,
+        "south": 5.0,
+        "north": 40.0
+      },
+      "native_resolution_degrees": 0.25,
+      "stride": 8,
+      "sample_spacing_degrees": 2.0,
+      "snapped_request_centres": [
+        105.125,
+        134.875,
+        5.125,
+        39.875
+      ],
+      "units": {
+        "sst": "degree_C",
+        "anomaly": "degree_C"
+      },
+      "response_headers": {
+        "last-modified": "Mon, 26 Oct 2026 06:28:24 GMT",
+        "erddap-server": "2.31.1",
+        "content-type": "text/csv;charset=ISO-8859-1"
+      },
+      "quality_checks": "SST [-3,45]°C, anomaly [-12,12]°C, NaN/-9.99 masked, date/bounds checked; not a provider QC flag",
+      "counts": {
+        "raw_rows": 98550,
+        "valid_rows": 63145,
+        "missing_sst_rows": 35405,
+        "missing_anomaly_rows": 0,
+        "invalid_rows": 0,
+        "outside_time_rows": 0
+      },
+      "erddap_response_counts": {
+        "raw_rows": 95580,
+        "valid_rows": 61069,
+        "missing_sst_rows": 34241,
+        "missing_anomaly_rows": 0,
+        "invalid_rows": 0,
+        "outside_time_rows": 270
+      },
+      "mirror_retrieved_dates": [
+        "2023-02-01",
+        "2023-12-19",
+        "2023-12-21",
+        "2023-12-23",
+        "2023-12-24",
+        "2023-12-25",
+        "2023-12-26",
+        "2023-12-27",
+        "2023-12-28",
+        "2023-12-29",
+        "2023-12-30",
+        "2023-12-31"
+      ],
+      "source_artifacts": [
+        {
+          "filename": "oisst_v21_20230101_20231231_3e940d4de4c2.erddap.csv",
+          "sha256": "858f71608ccb0ba8b39230b61594d4ace6381f3f4fd035e9fae47dbd609c3fb9",
+          "bytes": 4755003,
+          "provider": "NOAA CoastWatch ERDDAP exact response"
+        },
+        {
+          "filename": "psl_mean_20230201_20230201_f99830c3d510.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.mean.2023.nc?var=sst&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2023-02-01T00%3A00%3A00Z&time_end=2023-02-01T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "3328b04e9f944f7f85901cfd2be7905b7c0f71e3a72a20e4c21990fd0cd63b5f",
+          "bytes": 4224,
+          "fetched_at": "2026-10-26T06:26:28.126260+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "mean"
+        },
+        {
+          "filename": "psl_anom_20230201_20230201_7382dc05599b.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.anom.2023.nc?var=anom&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2023-02-01T00%3A00%3A00Z&time_end=2023-02-01T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "e1714b4cd0be8f5ec6e2050eef8a8633a39e4e79f92c240d163709ab15856ddd",
+          "bytes": 4232,
+          "fetched_at": "2026-10-26T06:28:40.798073+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "anom"
+        },
+        {
+          "filename": "psl_mean_20231219_20231219_2a4e378b2e08.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.mean.2023.nc?var=sst&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2023-12-19T00%3A00%3A00Z&time_end=2023-12-19T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "84f5a60b80a6959beff5b0c8c84213b67aa17ba5ed2e2abf4926714a6015b542",
+          "bytes": 4224,
+          "fetched_at": "2026-10-26T06:28:41.811328+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "mean"
+        },
+        {
+          "filename": "psl_anom_20231219_20231219_b0df2879e488.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.anom.2023.nc?var=anom&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2023-12-19T00%3A00%3A00Z&time_end=2023-12-19T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "75c149728ae36461233a9e437095f34585669ded8f26dbcda313a95563a4cf29",
+          "bytes": 4232,
+          "fetched_at": "2026-10-26T06:28:43.008022+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "anom"
+        },
+        {
+          "filename": "psl_mean_20231221_20231221_5d29fae0f27b.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.mean.2023.nc?var=sst&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2023-12-21T00%3A00%3A00Z&time_end=2023-12-21T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "d95ece5f967b7a0fcd64b4988484b4b5b99648665f474f930d3af537e962f124",
+          "bytes": 4224,
+          "fetched_at": "2026-10-26T06:28:44.069709+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "mean"
+        },
+        {
+          "filename": "psl_anom_20231221_20231221_51223733cc00.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.anom.2023.nc?var=anom&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2023-12-21T00%3A00%3A00Z&time_end=2023-12-21T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "ec8ed33b70f6fc58e0370ada5e381a5bbfa83d1e4cc68f526c0f154e2aeb6906",
+          "bytes": 4232,
+          "fetched_at": "2026-10-26T06:28:45.101617+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "anom"
+        },
+        {
+          "filename": "psl_mean_20231223_20231231_4b5554105563.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.mean.2023.nc?var=sst&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2023-12-23T00%3A00%3A00Z&time_end=2023-12-31T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "2b99088d9e58fbc4a599b1ecac75fa85b122715c04576cdb593f93a15917bff4",
+          "bytes": 12928,
+          "fetched_at": "2026-10-26T06:28:48.408507+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "mean"
+        },
+        {
+          "filename": "psl_anom_20231223_20231231_c0f055879148.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.anom.2023.nc?var=anom&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2023-12-23T00%3A00%3A00Z&time_end=2023-12-31T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "ea692ce87a71a2fbf8dcc98e8c65f5a3e897e4241db76104f39b4cb78f0024a5",
+          "bytes": 12936,
+          "fetched_at": "2026-10-26T06:28:51.996170+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "anom"
+        }
+      ],
+      "transformations": "exact ERDDAP CSV unless padded/missing dates; then remove out-of-request endpoint dates and merge real NOAA PSL NetCDF values for missing dates; no interpolation or synthetic values"
+    },
+    {
+      "dataset_id": "ncdcOisst21Agg",
+      "source_code": "noaa-oisst-v2.1-final",
+      "product": "NOAA OISST v2.1 final; 0.25-degree Level-4 gridded analysis",
+      "point_kind": "analysis_cell",
+      "url": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.csv?sst%5B(2024-01-01T12:00:00Z):1:(2024-12-31T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D,anom%5B(2024-01-01T12:00:00Z):1:(2024-12-31T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D",
+      "metadata_url": "https://coastwatch.pfeg.noaa.gov/erddap/info/ncdcOisst21Agg/index.json",
+      "fetched_at": "2026-10-26T06:29:26.397395+00:00",
+      "sha256": "1ad1458f08ed24baa4256d5dc82333df5e1f912492ea0a2c17d8c4fd17465caf",
+      "bytes": 4913797,
+      "filename": "oisst_v21_20240101_20241231_91dc78858e5e.csv",
+      "start_date": "2024-01-01",
+      "end_date": "2024-12-31",
+      "bounds": {
+        "west": 105.0,
+        "east": 135.0,
+        "south": 5.0,
+        "north": 40.0
+      },
+      "native_resolution_degrees": 0.25,
+      "stride": 8,
+      "sample_spacing_degrees": 2.0,
+      "snapped_request_centres": [
+        105.125,
+        134.875,
+        5.125,
+        39.875
+      ],
+      "units": {
+        "sst": "degree_C",
+        "anomaly": "degree_C"
+      },
+      "response_headers": {
+        "last-modified": "Mon, 26 Oct 2026 06:28:59 GMT",
+        "erddap-server": "2.31.1",
+        "content-type": "text/csv;charset=ISO-8859-1"
+      },
+      "quality_checks": "SST [-3,45]°C, anomaly [-12,12]°C, NaN/-9.99 masked, date/bounds checked; not a provider QC flag",
+      "counts": {
+        "raw_rows": 98820,
+        "valid_rows": 63318,
+        "missing_sst_rows": 35502,
+        "missing_anomaly_rows": 0,
+        "invalid_rows": 0,
+        "outside_time_rows": 0
+      },
+      "erddap_response_counts": {
+        "raw_rows": 98550,
+        "valid_rows": 63145,
+        "missing_sst_rows": 35405,
+        "missing_anomaly_rows": 0,
+        "invalid_rows": 0,
+        "outside_time_rows": 0
+      },
+      "mirror_retrieved_dates": [
+        "2024-03-31"
+      ],
+      "source_artifacts": [
+        {
+          "filename": "oisst_v21_20240101_20241231_91dc78858e5e.erddap.csv",
+          "sha256": "8074874b2781b4f38b0f66d7069dd75f6832392406f1b077e38e63a829e3cf3f",
+          "bytes": 4896423,
+          "provider": "NOAA CoastWatch ERDDAP exact response"
+        },
+        {
+          "filename": "psl_mean_20240331_20240331_cf7fd9e1dd16.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.mean.2024.nc?var=sst&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2024-03-31T00%3A00%3A00Z&time_end=2024-03-31T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "7dc15f5c3b18aa33fa2cccf3bf2cee02aab1ab65299c074ebcdc948110242a3e",
+          "bytes": 4224,
+          "fetched_at": "2026-10-26T06:29:21.140474+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "mean"
+        },
+        {
+          "filename": "psl_anom_20240331_20240331_2edb39645055.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.anom.2024.nc?var=anom&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2024-03-31T00%3A00%3A00Z&time_end=2024-03-31T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "6ccd897f54ab606b8b68d0a753aa70dcb885288be0de0c16d4b210e87373a420",
+          "bytes": 4232,
+          "fetched_at": "2026-10-26T06:29:22.482660+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "anom"
+        }
+      ],
+      "transformations": "exact ERDDAP CSV unless padded/missing dates; then remove out-of-request endpoint dates and merge real NOAA PSL NetCDF values for missing dates; no interpolation or synthetic values"
+    },
+    {
+      "dataset_id": "ncdcOisst21Agg",
+      "source_code": "noaa-oisst-v2.1-final",
+      "product": "NOAA OISST v2.1 final; 0.25-degree Level-4 gridded analysis",
+      "point_kind": "analysis_cell",
+      "url": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.csv?sst%5B(2025-01-01T12:00:00Z):1:(2025-12-31T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D,anom%5B(2025-01-01T12:00:00Z):1:(2025-12-31T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D",
+      "metadata_url": "https://coastwatch.pfeg.noaa.gov/erddap/info/ncdcOisst21Agg/index.json",
+      "fetched_at": "2026-10-26T06:30:04.914581+00:00",
+      "sha256": "0b14e5ce98543ca92b6345bea8e5e083b39f1b1373d8fadda9b261966de69ea4",
+      "bytes": 4909477,
+      "filename": "oisst_v21_20250101_20251231_f367bf3e8182.csv",
+      "start_date": "2025-01-01",
+      "end_date": "2025-12-31",
+      "bounds": {
+        "west": 105.0,
+        "east": 135.0,
+        "south": 5.0,
+        "north": 40.0
+      },
+      "native_resolution_degrees": 0.25,
+      "stride": 8,
+      "sample_spacing_degrees": 2.0,
+      "snapped_request_centres": [
+        105.125,
+        134.875,
+        5.125,
+        39.875
+      ],
+      "units": {
+        "sst": "degree_C",
+        "anomaly": "degree_C"
+      },
+      "response_headers": {
+        "last-modified": "Mon, 26 Oct 2026 06:29:34 GMT",
+        "erddap-server": "2.31.1",
+        "content-type": "text/csv;charset=ISO-8859-1"
+      },
+      "quality_checks": "SST [-3,45]°C, anomaly [-12,12]°C, NaN/-9.99 masked, date/bounds checked; not a provider QC flag",
+      "counts": {
+        "raw_rows": 98550,
+        "valid_rows": 63145,
+        "missing_sst_rows": 35405,
+        "missing_anomaly_rows": 0,
+        "invalid_rows": 0,
+        "outside_time_rows": 0
+      },
+      "erddap_response_counts": {
+        "raw_rows": 98280,
+        "valid_rows": 62972,
+        "missing_sst_rows": 35308,
+        "missing_anomaly_rows": 0,
+        "invalid_rows": 0,
+        "outside_time_rows": 0
+      },
+      "mirror_retrieved_dates": [
+        "2025-06-22"
+      ],
+      "source_artifacts": [
+        {
+          "filename": "oisst_v21_20250101_20251231_f367bf3e8182.erddap.csv",
+          "sha256": "80009a52308d59e2ad0f3a6b0cfe667168eeb8f5dfb533c5c5f5d818354ccc58",
+          "bytes": 4892108,
+          "provider": "NOAA CoastWatch ERDDAP exact response"
+        },
+        {
+          "filename": "psl_mean_20250622_20250622_622618cc131a.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.mean.2025.nc?var=sst&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2025-06-22T00%3A00%3A00Z&time_end=2025-06-22T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "17becc235bad10a7a5abfca43179232d4af654c795ae2d4738a27952ac19de93",
+          "bytes": 4224,
+          "fetched_at": "2026-10-26T06:30:00.021674+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "mean"
+        },
+        {
+          "filename": "psl_anom_20250622_20250622_5b7cee6652b4.nc",
+          "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.anom.2025.nc?var=anom&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2025-06-22T00%3A00%3A00Z&time_end=2025-06-22T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+          "sha256": "d71e027c34a85862966e97fc79f31e2c3b4001bc4aa235e0ae1eb8745ab382ef",
+          "bytes": 4232,
+          "fetched_at": "2026-10-26T06:30:01.104592+00:00",
+          "response_headers": {
+            "content-type": "application/x-netcdf"
+          },
+          "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+          "statistic": "anom"
+        }
+      ],
+      "transformations": "exact ERDDAP CSV unless padded/missing dates; then remove out-of-request endpoint dates and merge real NOAA PSL NetCDF values for missing dates; no interpolation or synthetic values"
+    }
+  ],
+  "real_duplicate_day_import": {
+    "id": 3,
+    "run_id": 3,
+    "status": "completed",
+    "records_imported": 0,
+    "records_skipped": 270,
+    "files": 1,
+    "note": "173 duplicate valid ocean rows plus 97 masked land rows skipped; same verified annual cache date slice"
+  },
+  "real_forecast": {
+    "point": {
+      "id": 140,
+      "name": "网格 29.125°N 123.125°E",
+      "latitude": 29.125,
+      "longitude": 123.125
+    },
+    "elapsed_seconds": 53.368,
+    "run_id": 2,
+    "status": "completed",
+    "model_name": "hist_gradient_boosting_delta",
+    "point_id": 140,
+    "trained_until": "2025-12-31",
+    "metrics": {
+      "protocol": "expanding-window weekly rolling origins; direct horizon-specific delta regression; model selection and intervals use validation only; target-date embargo at block boundaries",
+      "split": {
+        "train_start": "2023-01-01",
+        "train_end": "2024-10-18",
+        "validation_start": "2024-10-19",
+        "validation_end": "2025-05-25",
+        "test_start": "2025-05-26",
+        "test_end": "2025-12-31",
+        "origin_step_days": 7,
+        "continuous_days": 1096,
+        "discarded_days_before_last_gap": 0,
+        "training_label_rule": "target_date <= forecast_origin_date; refit at every origin"
+      },
+      "interval_level": 0.9,
+      "interval_method": "symmetric absolute validation forecast residual order statistic; calibrated before test; empirical coverage only, temporal dependence prevents exchangeability guarantee",
+      "unit": "degree_C",
+      "per_horizon": {
+        "1": {
+          "selected_model": "hist_gradient_boosting_delta",
+          "selection_basis": "lower validation MAE; ties choose persistence",
+          "validation": {
+            "persistence": {
+              "mae": 0.186875,
+              "rmse": 0.302768,
+              "n": 32
+            },
+            "model": {
+              "mae": 0.179867,
+              "rmse": 0.312716,
+              "n": 32
+            }
+          },
+          "test": {
+            "persistence": {
+              "mae": 0.175313,
+              "rmse": 0.228302,
+              "n": 32
+            },
+            "model": {
+              "mae": 0.144945,
+              "rmse": 0.197133,
+              "n": 32
+            },
+            "selected": {
+              "mae": 0.144945,
+              "rmse": 0.197133,
+              "n": 32
+            }
+          },
+          "test_mae_skill_vs_persistence": 0.173222,
+          "interval_half_width": 0.394777,
+          "test_interval_coverage": 0.9375,
+          "validation_origin_count": 32,
+          "test_origin_count": 32,
+          "test_origin_first": "2025-05-25",
+          "test_origin_last": "2025-12-28"
+        },
+        "2": {
+          "selected_model": "hist_gradient_boosting_delta",
+          "selection_basis": "lower validation MAE; ties choose persistence",
+          "validation": {
+            "persistence": {
+              "mae": 0.35375,
+              "rmse": 0.455549,
+              "n": 32
+            },
+            "model": {
+              "mae": 0.312776,
+              "rmse": 0.412306,
+              "n": 32
+            }
+          },
+          "test": {
+            "persistence": {
+              "mae": 0.385625,
+              "rmse": 0.505643,
+              "n": 32
+            },
+            "model": {
+              "mae": 0.349032,
+              "rmse": 0.444729,
+              "n": 32
+            },
+            "selected": {
+              "mae": 0.349032,
+              "rmse": 0.444729,
+              "n": 32
+            }
+          },
+          "test_mae_skill_vs_persistence": 0.094893,
+          "interval_half_width": 0.698109,
+          "test_interval_coverage": 0.84375,
+          "validation_origin_count": 32,
+          "test_origin_count": 32,
+          "test_origin_first": "2025-05-25",
+          "test_origin_last": "2025-12-28"
+        },
+        "3": {
+          "selected_model": "hist_gradient_boosting_delta",
+          "selection_basis": "lower validation MAE; ties choose persistence",
+          "validation": {
+            "persistence": {
+              "mae": 0.495161,
+              "rmse": 0.612917,
+              "n": 31
+            },
+            "model": {
+              "mae": 0.420518,
+              "rmse": 0.508177,
+              "n": 31
+            }
+          },
+          "test": {
+            "persistence": {
+              "mae": 0.492813,
+              "rmse": 0.673992,
+              "n": 32
+            },
+            "model": {
+              "mae": 0.430153,
+              "rmse": 0.573179,
+              "n": 32
+            },
+            "selected": {
+              "mae": 0.430153,
+              "rmse": 0.573179,
+              "n": 32
+            }
+          },
+          "test_mae_skill_vs_persistence": 0.127148,
+          "interval_half_width": 0.956494,
+          "test_interval_coverage": 0.84375,
+          "validation_origin_count": 31,
+          "test_origin_count": 32,
+          "test_origin_first": "2025-05-25",
+          "test_origin_last": "2025-12-28"
+        }
+      },
+      "last_data_date": "2025-12-31",
+      "data_age_days": 299,
+      "limitations": "历史数据驱动的网格海温统计外推，无动力海洋模型；历史采样海域不代表全部海域；测试区间覆盖率可能低于名义值；预测相对最后资料日而非当前日期。",
+      "baseline_mae": 0.35125,
+      "model_mae": 0.308043,
+      "selected_mae": 0.308043
+    },
+    "forecasts": [
+      {
+        "target_date": "2026-01-01",
+        "horizon": 1,
+        "predicted_sst": 19.9844,
+        "lower_bound": 19.5896,
+        "upper_bound": 20.3792
+      },
+      {
+        "target_date": "2026-01-02",
+        "horizon": 2,
+        "predicted_sst": 19.9367,
+        "lower_bound": 19.2386,
+        "upper_bound": 20.6348
+      },
+      {
+        "target_date": "2026-01-03",
+        "horizon": 3,
+        "predicted_sst": 19.885,
+        "lower_bound": 18.9286,
+        "upper_bound": 20.8415
+      }
+    ],
+    "parameters": {
+      "lag_days": 14,
+      "fit_target": "SST(origin+h) - SST(origin)",
+      "random_seed": 42,
+      "feature_names": [
+        "sst_lag_0",
+        "sst_lag_1",
+        "sst_lag_2",
+        "sst_lag_3",
+        "sst_lag_4",
+        "sst_lag_5",
+        "sst_lag_6",
+        "sst_lag_7",
+        "sst_lag_8",
+        "sst_lag_9",
+        "sst_lag_10",
+        "sst_lag_11",
+        "sst_lag_12",
+        "sst_lag_13",
+        "delta_1",
+        "delta_3",
+        "delta_7",
+        "mean_7",
+        "std_7",
+        "mean_14",
+        "target_doy_sin",
+        "target_doy_cos",
+        "target_doy_sin2",
+        "target_doy_cos2"
+      ],
+      "candidate_model": "hist_gradient_boosting_delta",
+      "candidate_parameters": {
+        "max_iter": 100,
+        "random_state": 42,
+        "learning_rate": 0.06,
+        "early_stopping": false,
+        "max_leaf_nodes": 7,
+        "min_samples_leaf": 20,
+        "l2_regularization": 2.0
+      },
+      "selected_models_by_horizon": [
+        "hist_gradient_boosting_delta",
+        "hist_gradient_boosting_delta",
+        "hist_gradient_boosting_delta"
+      ]
+    }
+  },
+  "database_counts": {
+    "observations": 189608,
+    "points": 173
+  },
+  "upstream_failure_evidence": [
+    {
+      "run_id": 2,
+      "status": "failed",
+      "error_message": "NOAA 下载失败（已重试 3 次）：HTTP Error 503: "
+    }
+  ],
+  "mirror_compatibility": {
+    "metadata_checks": [
+      "NCEI OISST Version 2.1",
+      "SST and anomaly degC",
+      "anomaly baseline 1971-2000 OI.v2 SST",
+      "native sampled grid-centres equality",
+      "daily time step; same calendar date, PSL 00:00 day label normalised to ERDDAP 12:00 day-centre label"
+    ],
+    "overlap_checks": [
+      {
+        "date": "2023-01-01",
+        "ocean_cells_compared": 173,
+        "max_abs_sst_difference_c": 1.5258789076710855e-06,
+        "max_abs_anomaly_difference_c": 1.5258789076710855e-07,
+        "all_equal_within_1e_minus_5_c": true,
+        "source_artifacts": [
+          {
+            "filename": "psl_mean_20230101_20230101_70cda1e88369.nc",
+            "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.mean.2023.nc?var=sst&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2023-01-01T00%3A00%3A00Z&time_end=2023-01-01T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+            "sha256": "18f23d77bcb4a3c589dc22b19ec9824ac1bd06beec1efad71534aeea8cad38ea",
+            "bytes": 4224,
+            "fetched_at": "2026-10-26T06:35:30.433707+00:00",
+            "response_headers": {
+              "content-type": "application/x-netcdf"
+            },
+            "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+            "statistic": "mean"
+          },
+          {
+            "filename": "psl_anom_20230101_20230101_229b71dcd9fe.nc",
+            "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.anom.2023.nc?var=anom&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2023-01-01T00%3A00%3A00Z&time_end=2023-01-01T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+            "sha256": "d96e9192d8fd84f124ee076658c857c5fca9a8094b1870ea6ba72b76c0ffd80e",
+            "bytes": 4232,
+            "fetched_at": "2026-10-26T06:35:31.806952+00:00",
+            "response_headers": {
+              "content-type": "application/x-netcdf"
+            },
+            "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+            "statistic": "anom"
+          }
+        ]
+      },
+      {
+        "date": "2024-04-01",
+        "ocean_cells_compared": 173,
+        "max_abs_sst_difference_c": 1.5258789076710855e-06,
+        "max_abs_anomaly_difference_c": 1.811981200638968e-07,
+        "all_equal_within_1e_minus_5_c": true,
+        "source_artifacts": [
+          {
+            "filename": "psl_mean_20240401_20240401_6a84ba3d3833.nc",
+            "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.mean.2024.nc?var=sst&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2024-04-01T00%3A00%3A00Z&time_end=2024-04-01T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+            "sha256": "7bede147ab311a9401e98aed4c06bd1e520f5fe0f6526c560f7da1f8f31fcf79",
+            "bytes": 4224,
+            "fetched_at": "2026-10-26T06:35:33.278986+00:00",
+            "response_headers": {
+              "content-type": "application/x-netcdf"
+            },
+            "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+            "statistic": "mean"
+          },
+          {
+            "filename": "psl_anom_20240401_20240401_5883c9443aeb.nc",
+            "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.anom.2024.nc?var=anom&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2024-04-01T00%3A00%3A00Z&time_end=2024-04-01T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+            "sha256": "d436dcc7282ae34ab9aeb4c6c70fe3d76cbf509e02718cf18b2da5f43d05eca0",
+            "bytes": 4232,
+            "fetched_at": "2026-10-26T06:35:34.305691+00:00",
+            "response_headers": {
+              "content-type": "application/x-netcdf"
+            },
+            "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+            "statistic": "anom"
+          }
+        ]
+      },
+      {
+        "date": "2025-06-23",
+        "ocean_cells_compared": 173,
+        "max_abs_sst_difference_c": 1.602172851278283e-06,
+        "max_abs_anomaly_difference_c": 1.7166137711299712e-07,
+        "all_equal_within_1e_minus_5_c": true,
+        "source_artifacts": [
+          {
+            "filename": "psl_mean_20250623_20250623_24c523f4e47d.nc",
+            "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.mean.2025.nc?var=sst&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2025-06-23T00%3A00%3A00Z&time_end=2025-06-23T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+            "sha256": "422cc4e3d1607be5f48dc8a9be21208adb6bedab7af48d64b826c397137debb0",
+            "bytes": 4224,
+            "fetched_at": "2026-10-26T06:35:35.772786+00:00",
+            "response_headers": {
+              "content-type": "application/x-netcdf"
+            },
+            "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+            "statistic": "mean"
+          },
+          {
+            "filename": "psl_anom_20250623_20250623_ed8c8d849db3.nc",
+            "url": "https://psl.noaa.gov/thredds/ncss/grid/Datasets/noaa.oisst.v2.highres/sst.day.anom.2025.nc?var=anom&north=39.875&west=105.125&east=134.875&south=5.125&horizStride=8&time_start=2025-06-23T00%3A00%3A00Z&time_end=2025-06-23T00%3A00%3A00Z&timeStride=1&accept=netcdf3",
+            "sha256": "3ff8be28082ba97ee23c6494657a33501a4ddb292972baee29a2edab81fe983e",
+            "bytes": 4232,
+            "fetched_at": "2026-10-26T06:35:36.821515+00:00",
+            "response_headers": {
+              "content-type": "application/x-netcdf"
+            },
+            "provider": "NOAA PSL mirror of NOAA NCEI OISST v2.1",
+            "statistic": "anom"
+          }
+        ]
+      }
+    ],
+    "repair_dates_count": 14,
+    "repair_original_netcdf_count": 12,
+    "overlap_original_netcdf_count": 6,
+    "limits": "three overlap days across 173 ocean cells agree within 1e-5 C; this validates sampled compatibility, not all possible dates or future product revisions"
+  },
+  "forecast_optimization_equivalence": {
+    "same_horizon_metrics_and_predictions_as_uncached_feature_computation": true,
+    "implementation": "precompute causal feature rows once per horizon; use strictly bounded label-known training prefix; one native thread"
+  },
+  "runtime": {
+    "python": "3.12.5",
+    "numpy": "2.5.4",
+    "scikit_learn": "1.9.1",
+    "scipy": "1.18.1",
+    "native_threads_for_fit_predict": 1
+  },
+  "verification": {
+    "science_tests": {
+      "command": "python -m pytest tests/test_science.py -q",
+      "passed": 24,
+      "failed": 0,
+      "elapsed_seconds": 6.99
+    },
+    "ruff_science_files": "passed",
+    "observation_values": "public NOAA data actually downloaded; synthetic data only in rolled-back test fixtures",
+    "metrics_scope": "one demonstrator grid cell; not evidence of region-wide forecast skill"
+  },
+  "implementation_sha256": {
+    "app/services/ocean_data.py": "7f548ffc78b6ae413a4e9ff28b9b865145879fbaf29d88f8db7eea2798a18bd3",
+    "app/services/forecasting.py": "c8904d15db2a107db869835b65d90025c40c75da80acf61d4e1bd03a2ae42238",
+    "app/services/alerts.py": "fd6d4230cb07d17bf599611ed4ee195f97c17d5a3e5c332573450daefd70e81e"
+  }
+}

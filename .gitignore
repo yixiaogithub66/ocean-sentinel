@@ -17,6 +17,10 @@ data/raw/
 data/cache/
 data/processed/
 *.log
+*.dump
+*.backup
+*.dump.partial
+*.backup.partial
 .DS_Store
 .idea/
 .vscode/

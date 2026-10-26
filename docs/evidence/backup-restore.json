@@ -1,0 +1,27 @@
+{
+  "captured_at": "2026-10-26T06:55:41.358383+00:00",
+  "passed": true,
+  "format": "PostgreSQL custom archive",
+  "backup_bytes": 2075874,
+  "verification": {
+    "original": [
+      "189608",
+      "2023-01-01",
+      "2025-12-31",
+      "5014662.7687"
+    ],
+    "restored": [
+      "189608",
+      "2023-01-01",
+      "2025-12-31",
+      "5014662.7687"
+    ]
+  },
+  "checked_columns": [
+    "observation_count",
+    "earliest_date",
+    "latest_date",
+    "sum_sst"
+  ],
+  "target": "new isolated disposable database; removed after verification"
+}
