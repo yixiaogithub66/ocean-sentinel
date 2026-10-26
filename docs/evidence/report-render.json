@@ -4,7 +4,7 @@
   "source": "docs/course-report.md",
   "output": "docs/海温智测课程设计报告.pdf",
   "builder": "scripts/build_report.py",
-  "source_sha256": "9d910432f754117609740680c0ed41d92555d8414b07c6c7ea68bed95e91ed81",
+  "source_sha256": "d8b519251c32d4be2ab8eebf34815a191215c9ac0aaf964a56160d03c0e8c65d",
   "pdf_sha256": "d3532dee4ecf39634899ddc51021005feacb8a510bb0c760c53141cfa9bc6d28",
   "builder_sha256": "3fc488eb24c92bef9146a19bf51f995da3f5675d4091513270d37fc778d53198",
   "source_han_characters": 12430,
@@ -106,5 +106,6 @@
   "limitations": [
     "personal name, student number, class and supervisor remain explicitly for the submitter to fill",
     "PDF is a rendered companion; Markdown remains the editable source"
-  ]
+  ],
+  "text_hash_normalization": "UTF-8 text with LF line endings; PDF and source data checksums use original bytes"
 }
