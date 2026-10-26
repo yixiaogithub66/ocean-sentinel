@@ -8,6 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from functools import lru_cache
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from sqlalchemy import create_engine, inspect, text
@@ -80,7 +81,15 @@ def _deepseek_json(messages: list[dict[str, str]], *, max_tokens: int = 1800) ->
     if not settings.deepseek_api_key:
         raise ProviderUnavailable("尚未配置 DeepSeek API 密钥，可先使用安全 SQL 查询模式")
     try:
-        with httpx.Client(timeout=httpx.Timeout(75, connect=15)) as client:
+        # The campus gateway rejects the external proxy's egress network.
+        # Match the parsed host exactly; keep system proxy behavior for every
+        # other provider and do not modify process or Windows proxy settings.
+        host = (urlsplit(settings.deepseek_base_url).hostname or "").lower()
+        with httpx.Client(
+            timeout=httpx.Timeout(75, connect=15),
+            trust_env=host != "agi.tongji.edu.cn",
+            follow_redirects=False,
+        ) as client:
             response = client.post(settings.deepseek_base_url.rstrip("/") + "/chat/completions",
                 headers={"Authorization": f"Bearer {settings.deepseek_api_key}"},
                 json={"model": settings.deepseek_model, "messages": messages,
@@ -98,7 +107,7 @@ def _deepseek_json(messages: list[dict[str, str]], *, max_tokens: int = 1800) ->
         return result
     except httpx.HTTPStatusError as exc:
         raise ProviderUnavailable(f"DeepSeek 返回 HTTP {exc.response.status_code}，请检查接口配置或账户余额") from None
-    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, IndexError, TypeError):
         raise ProviderUnavailable("DeepSeek 请求失败或未返回有效 JSON，请稍后重试") from None
 
 

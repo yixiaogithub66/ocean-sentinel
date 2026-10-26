@@ -1,9 +1,39 @@
 import json
+from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from app.services import ai_query
 from app.services.ai_query import ProviderUnavailable, plan_query
+
+
+@pytest.mark.parametrize("base_url,expected_trust_env", [
+    ("https://agi.tongji.edu.cn/v1", False),
+    ("https://AGI.TONGJI.EDU.CN/v1/", False),
+    ("https://agi.tongji.edu.cn./v1", True),
+    ("https://api.deepseek.com", True),
+    ("https://agi.tongji.edu.cn.example.com/v1", True),
+    ("https://agi.tongji.edu.cn@other.example/v1", True),
+])
+def test_only_campus_api_bypasses_system_proxy(monkeypatch, base_url, expected_trust_env):
+    settings = SimpleNamespace(deepseek_base_url=base_url, deepseek_api_key="synthetic-test-key", deepseek_model="test-model")
+    monkeypatch.setattr(ai_query, "get_settings", lambda: settings)
+    client_options = []
+    original_client = httpx.Client
+
+    def response(request):
+        assert request.url.path.rstrip("/").endswith("/chat/completions")
+        return httpx.Response(200, json={"choices": [{"finish_reason": "stop", "message": {"content": '{"ok":true}'}}]})
+
+    def client(**kwargs):
+        client_options.append(kwargs.copy())
+        return original_client(transport=httpx.MockTransport(response), **kwargs)
+
+    monkeypatch.setattr(ai_query.httpx, "Client", client)
+    assert ai_query._deepseek_json([{"role": "user", "content": "Return JSON"}]) == {"ok": True}
+    assert client_options[0]["trust_env"] is expected_trust_env
+    assert client_options[0]["follow_redirects"] is False
 
 
 def test_model_planner_repairs_unsafe_candidate(monkeypatch):

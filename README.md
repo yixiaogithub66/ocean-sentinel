@@ -18,6 +18,8 @@ cd ocean-sentinel
 
 浏览器打开 **http://127.0.0.1:5173**，API文档为 **http://127.0.0.1:8000/docs**。初始账号 `admin`，随机密码位于本机 `.env` 的 `BOOTSTRAP_ADMIN_PASSWORD`。管理员可在系统管理中创建分析者和查看者。不要把 `.env` 或数据库备份提交到仓库。
 
+使用同济校内接口时，将 `.env` 的 `DEEPSEEK_BASE_URL` 设为平台提供的地址（例如 `https://agi.tongji.edu.cn/v1`），模型名使用平台提供的值。应用对 `agi.tongji.edu.cn` 使用直连，其他模型域名仍遵循系统代理。修改 `.env` 后须重启后端加载配置。
+
 关闭应用：`./scripts/stop-local.ps1`；同时关闭项目数据库：`./scripts/stop-local.ps1 -IncludeDatabase`。只支持一个 API worker，启动锁防止多个实例误处理后台任务。
 
 启动脚本会同时检查浏览器端的API转发与登录路由；如果本工程遗留的前端进程丢失代理，会自动重启恢复。单独诊断可运行 `./backend/.venv/Scripts/python.exe scripts/check_web_gateway.py`，不能只凭首页能打开判断系统可用。
