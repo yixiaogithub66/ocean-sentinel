@@ -769,5 +769,6 @@
     "app/services/ocean_data.py": "7f548ffc78b6ae413a4e9ff28b9b865145879fbaf29d88f8db7eea2798a18bd3",
     "app/services/forecasting.py": "c8904d15db2a107db869835b65d90025c40c75da80acf61d4e1bd03a2ae42238",
     "app/services/alerts.py": "fd6d4230cb07d17bf599611ed4ee195f97c17d5a3e5c332573450daefd70e81e"
-  }
+  },
+  "implementation_hash_normalization": "UTF-8 text with LF line endings; raw NOAA file checksums remain byte-exact"
 }
