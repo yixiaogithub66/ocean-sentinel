@@ -20,6 +20,8 @@ cd ocean-sentinel
 
 关闭应用：`./scripts/stop-local.ps1`；同时关闭项目数据库：`./scripts/stop-local.ps1 -IncludeDatabase`。只支持一个 API worker，启动锁防止多个实例误处理后台任务。
 
+启动脚本会同时检查浏览器端的API转发与登录路由；如果本工程遗留的前端进程丢失代理，会自动重启恢复。单独诊断可运行 `./backend/.venv/Scripts/python.exe scripts/check_web_gateway.py`，不能只凭首页能打开判断系统可用。
+
 ## 导入真实资料
 
 新克隆仓库不携带大型原始资料。登录后在“数据管理”发起 NOAA 导入，推荐日期 `2023-01-01` 至 `2025-12-31`，边界 105–135°E / 5–40°N，stride=8。原始分辨率为0.25°，展示抽样间隔为2°。也可在 API 未运行时通过命令行导入：

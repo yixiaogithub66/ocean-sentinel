@@ -1,0 +1,138 @@
+{
+  "result": "passed",
+  "captured_at": "2026-10-26T08:09:20.583469+00:00",
+  "isolated_port": 5174,
+  "backend": {
+    "health_status": 200,
+    "health_content_type": "application/json",
+    "service": "ocean-sentinel",
+    "database": "connected",
+    "login_status": 401,
+    "login_json_detail": true,
+    "transport_error": null
+  },
+  "cases": [
+    {
+      "name": "auto_discovered_config_initially_routes_get_and_post",
+      "passed": true,
+      "probe": {
+        "health_status": 200,
+        "health_content_type": "application/json",
+        "service": "ocean-sentinel",
+        "database": "connected",
+        "login_status": 401,
+        "login_json_detail": true,
+        "transport_error": null
+      },
+      "startup_gateway_check": {
+        "healthy": true,
+        "port": 5174,
+        "health_status": 200,
+        "health_content_type": "application/json",
+        "login_status": 401
+      }
+    },
+    {
+      "name": "missing_auto_config_is_detected_as_broken_proxy",
+      "passed": true,
+      "probe": {
+        "health_status": 200,
+        "health_content_type": "text/html",
+        "service": null,
+        "database": null,
+        "login_status": 404,
+        "login_json_detail": false,
+        "transport_error": null
+      },
+      "startup_gateway_check": {
+        "healthy": false,
+        "port": 5174,
+        "health_status": 200,
+        "health_content_type": "text/html",
+        "error": "Web gateway is not forwarding API requests to the backend"
+      }
+    },
+    {
+      "name": "automatic_config_restore_observation",
+      "passed": true,
+      "proxy_recovered_automatically": false,
+      "probe": {
+        "health_status": 200,
+        "health_content_type": "text/html",
+        "service": null,
+        "database": null,
+        "login_status": 404,
+        "login_json_detail": false,
+        "transport_error": null
+      },
+      "startup_gateway_check": {
+        "healthy": false,
+        "port": 5174,
+        "health_status": 200,
+        "health_content_type": "text/html",
+        "error": "Web gateway is not forwarding API requests to the backend"
+      }
+    },
+    {
+      "name": "explicit_config_restart_recovers_get_and_post",
+      "passed": true,
+      "probe": {
+        "health_status": 200,
+        "health_content_type": "application/json",
+        "service": "ocean-sentinel",
+        "database": "connected",
+        "login_status": 401,
+        "login_json_detail": true,
+        "transport_error": null
+      },
+      "startup_gateway_check": {
+        "healthy": true,
+        "port": 5174,
+        "health_status": 200,
+        "health_content_type": "application/json",
+        "login_status": 401
+      }
+    },
+    {
+      "name": "missing_explicit_config_keeps_previous_valid_proxy",
+      "passed": true,
+      "probe": {
+        "health_status": 200,
+        "health_content_type": "application/json",
+        "service": "ocean-sentinel",
+        "database": "connected",
+        "login_status": 401,
+        "login_json_detail": true,
+        "transport_error": null
+      },
+      "startup_gateway_check": {
+        "healthy": true,
+        "port": 5174,
+        "health_status": 200,
+        "health_content_type": "application/json",
+        "login_status": 401
+      }
+    },
+    {
+      "name": "restored_explicit_config_routes_get_and_post",
+      "passed": true,
+      "probe": {
+        "health_status": 200,
+        "health_content_type": "application/json",
+        "service": "ocean-sentinel",
+        "database": "connected",
+        "login_status": 401,
+        "login_json_detail": true,
+        "transport_error": null
+      },
+      "startup_gateway_check": {
+        "healthy": true,
+        "port": 5174,
+        "health_status": 200,
+        "health_content_type": "application/json",
+        "login_status": 401
+      }
+    }
+  ],
+  "production_processes_modified": false
+}
