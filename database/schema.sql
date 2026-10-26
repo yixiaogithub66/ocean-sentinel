@@ -1151,4 +1151,3 @@ ALTER TABLE ONLY public.query_logs
 --
 -- PostgreSQL database dump complete
 --
-
