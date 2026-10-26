@@ -1,0 +1,456 @@
+# PostgreSQL数据库设计
+
+## 1. 设计目标与逻辑边界
+
+权威存储为PostgreSQL，业务表位于public schema。SQLAlchemy模型负责程序映射，Alembic的显式DDL迁移负责可复现建库。12个实体围绕“来源—导入—观测”和“规则/模型—派生结果”两条链组织，身份与审计链独立。原始观测与预测结果分别存表，避免将估计值混入观测查询。根.env保存本机账号和密钥，数据库视图不暴露身份信息。
+
+日期使用DATE表达资料日；事件时间使用带时区TIMESTAMP并由API序列化为UTC。温度单位为摄氏度。经纬度为WGS84十进制度数，采用DOUBLE PRECISION与范围CHECK；采用数值列及B-tree复合索引是为了不依赖本机未安装的PostGIS。本版执行范围筛选与教学分区，不提供球面距离或正式海域拓扑结论。
+
+## 2. 概念模型
+
+```mermaid
+erDiagram
+    SEA_AREAS ||--o{ MONITORING_POINTS : contains
+    MONITORING_POINTS ||--o{ OBSERVATIONS : has
+    DATA_SOURCES ||--o{ OBSERVATIONS : supplies
+    DATA_SOURCES o|--o{ IMPORT_RUNS : identifies
+    IMPORT_RUNS o|--o{ OBSERVATIONS : ingests
+    MONITORING_POINTS ||--o{ ALERTS : concerns
+    ALERT_RULES ||--o{ ALERTS : generates
+    OBSERVATIONS o|--o{ ALERTS : evidence
+    USERS o|--o{ ALERT_RULES : creates
+    USERS o|--o{ ALERTS : acknowledges
+    MONITORING_POINTS ||--o{ FORECAST_RUNS : trains
+    FORECAST_RUNS ||--o{ FORECASTS : outputs
+    MONITORING_POINTS ||--o{ FORECASTS : predicts
+    USERS o|--o{ QUERY_LOGS : requests
+    USERS o|--o{ AUDIT_LOGS : performs
+    USERS {
+        int id PK
+        string username UK
+        string password_hash
+        string role
+        boolean is_active
+    }
+    SEA_AREAS {
+        int id PK
+        string code UK
+        string name UK
+    }
+    MONITORING_POINTS {
+        int id PK
+        int area_id FK
+        string code UK
+        float latitude
+        float longitude
+        string kind
+    }
+    DATA_SOURCES {
+        int id PK
+        string code UK
+        string url
+    }
+    IMPORT_RUNS {
+        int id PK
+        int source_id FK
+        date start_date
+        date end_date
+        string status
+        jsonb provenance
+    }
+    OBSERVATIONS {
+        bigint id PK
+        int point_id FK
+        int source_id FK
+        int import_run_id FK
+        date observed_on
+        float sst
+        float anomaly
+    }
+    ALERT_RULES {
+        int id PK
+        int created_by FK
+        string metric
+        string operator
+        float threshold
+    }
+    ALERTS {
+        bigint id PK
+        int point_id FK
+        int rule_id FK
+        bigint observation_id FK
+        int acknowledged_by FK
+        date observed_on
+        string status
+    }
+    FORECAST_RUNS {
+        int id PK
+        int point_id FK
+        date trained_until
+        string model_name
+        jsonb metrics
+    }
+    FORECASTS {
+        bigint id PK
+        int run_id FK
+        int point_id FK
+        date target_date
+        int horizon
+        float predicted_sst
+    }
+    QUERY_LOGS {
+        bigint id PK
+        int user_id FK
+        string question
+        string sql
+        string status
+    }
+    AUDIT_LOGS {
+        bigint id PK
+        int user_id FK
+        string action
+        string entity_type
+        jsonb details
+    }
+```
+
+ImportRun.source_id在pending阶段允许空值；服务解析来源后填入。Observation.import_run_id允许空值，以便保存资料同时保留导入记录删除后的科学行；当前没有对外删除导入运行的接口。用户外键使用SET NULL使操作记录在账户被数据库维护操作删除后仍保留，常规应用仅停用账户，不硬删除。
+
+## 3. 函数依赖、规范化与受控冗余
+
+从一个包含海域名、坐标、来源URL、温度、规则、模型和操作人的大表出发，首先把每天一个格点的一个来源的观测定义为原子事实，满足第一范式；再将海域、格点、来源和用户从多日重复事实中拆出，消除对复合业务键部分字段的依赖；最后分离来源说明、海域说明和用户属性，避免“point_id→area_id→area_name”等传递依赖留在观测表内。
+
+| 关系 | 主要函数依赖/候选键 | 分解意义 |
+|---|---|---|
+| users | id→用户属性；username→id | 身份数据只存一次；角色不散落在业务行 |
+| sea_areas | id、code、name分别唯一 | 海域名和说明不复制到每日观测 |
+| monitoring_points | id、code分别唯一；(latitude,longitude,kind)候选键 | 固定空间身份和业务海域独立管理 |
+| data_sources | id、code分别唯一 | URL和许可说明不复制到每条观测 |
+| observations | id→所有属性；(point_id,observed_on,source_id)→科学值与来源批次 | 同格点同日期不同来源可以并存，同源导入去重 |
+| import_runs | id→请求范围、状态、清单和计数 | 一次获取行为与大量观测的一对多关系独立 |
+| alert_rules | id、name分别唯一 | 阈值定义与触发事实分开 |
+| alerts | id、(rule_id,point_id,observed_on)分别唯一 | 同一规则同格点每日最多生成一个预警 |
+| forecast_runs | id→格点、模型、训练期、指标和参数 | 运行级JSON只存一次 |
+| forecasts | id、(run_id,target_date)、(run_id,horizon)分别唯一 | 一次运行的逐步输出分行存储 |
+| query_logs/audit_logs | id→不可混合的单次请求/操作记录 | 历史行为与用户当前资料分离 |
+
+核心字典与观测关系按第三范式组织。派生结果存在明确的物理冗余：forecasts.point_id可由run_id确定，target_date可由run.trained_until与horizon确定；保留这些列方便按格点/目标日检索，并用数据库触发器强制一致，不能将该表宣称为严格第三范式。alerts中的actual_value、threshold、severity和message保存触发时的历史快照，即使规则后来变更，也能解释当时为何触发；这是时间语义而不是随意复制当前规则。
+
+metrics、parameters、provenance、details采用JSONB保存变化较大的运行元信息，主要查询键仍为结构化列。JSONB不替代外键、唯一键和事实日期，不把整个系统退化为文档数据库。当前未为JSON路径建立GIN索引，因为主要流程不按JSON内部键过滤；后续需在实际查询与EXPLAIN证据支持下增设。
+
+## 4. 事务与并发控制
+
+1. 请求级Session通过依赖注入创建，异常统一rollback。用户、规则和点位修改与对应AuditLog在同一事务提交；违反唯一键/外键等完整性要求时回滚并返回409。
+2. 导入先提交运行记录，再下载/校验资料；批次中的字典、点位和观测在一个资料事务内完成。失败后rollback，再以独立提交保存failed状态与错误，避免“资料写了一半但run显示成功”。已存在观测由唯一键与ON CONFLICT保护，不覆盖原始来源。
+3. 预警以唯一键(rule_id,point_id,observed_on)和ON CONFLICT DO NOTHING去重；重评不重置已确认的告警。确认用行级锁读取，状态和确认人/时间一起写入。
+4. 管理员角色调整使用事务级advisory lock 83627111，串行判断启用管理员人数，防止两个并发降级请求同时删除最后的管理能力。
+5. 导入启动使用事务级advisory lock 83627112，检查pending/running任务后创建run，限制同一时刻一个导入任务。
+6. API生命周期持有会话级advisory lock 83627113，明确单实例、单worker。启动将上次进程遗留的pending/running标为failed并写系统审计，用户可重提相同范围幂等导入。CLI导入需避免与API启动并发。本地后台任务不提供自动续传、跨进程worker或分布式队列。
+7. 预测运行先持久化running，再计算和一次性提交输出；错误保留failed运行。API启动同样将遗留pending/running预测置failed并写系统审计，未完成运行不作为有效预测。AI查询用独立只读连接执行，QueryLog通过应用连接写入，读账号不能写审计表。
+
+## 5. 安全视图
+
+| 视图 | 行语义与暴露字段 | 主要用途 |
+|---|---|---|
+| v_observations | 观测与点位/海域/来源JOIN；id、point_id/name/code、latitude/longitude、point_kind、area_id/name/code、observed_on、sst/anomaly、quality_flag、source_id/name | 白名单科学资料查询 |
+| v_latest_observations | DISTINCT ON(point_id)，按日期及id降序选择每点一条；列同上 | 最新可用格点比较，保留各点实际资料日 |
+| v_alerts | 预警与规则、点位、海域JOIN；科学阈值、状态和确认时间；不含确认账户 | 阈值预警汇总 |
+| v_forecasts | 只显示completed运行；run_id、point/area身份、模型、训练截止/创建时间、目标日、步长、预测/上下界 | 区分预测与观测的结果查询 |
+| v_area_daily | 按area/date聚合；point_count、mean_sst、mean_anomaly、min_sst、max_sst | 教学分区的抽样格点统计 |
+
+五个视图均以security_barrier=true创建。独立ocean_reader只被授予这些视图的SELECT和schema USAGE，不拥有基本表权限；默认只读、语句超时以及请求级只读事务形成额外防线。视图内的安全屏障不代替AST验证，也不把格点算术平均解释为等面积或全海域平均。AI的SQL必须仍通过统一守卫。
+
+## 6. 数据库触发器
+
+- `trg_historical_point_coordinates`：更新monitoring_points之前比较latitude/longitude/kind，若该点已有观测或预测运行则抛出23514约束错误，要求创建新点保留历史语义。名字、启用状态和分区可由管理接口修改。
+- `trg_forecast_run_consistency`：写入或修改forecasts之前，读取对应run；格点不一致、训练截止为空或目标日期不等于训练截止加步长均拒绝，防止冗余列漂移。
+
+## 7. 索引策略与查询路径
+
+主键和UNIQUE由PostgreSQL自动形成索引。观测除幂等业务键外，建立(point_id,observed_on)、(observed_on,point_id)及source_id索引，对应单点时序、最新日/日期范围和来源关联；两个顺序不同的复合索引服务不同的前导列过滤。网格的(area_id,is_active)支持海域启用点检索，经纬度复合索引用于范围筛选。预警(status,observed_on)、(point_id,observed_on)支持工作台与单点回查；预测运行(point_id,created_at)和结果(point_id,target_date)支持最近运行及目标日检索；查询日志(user_id,created_at)支持本人历史分页，审计与导入的时间索引用于倒序列表。
+
+索引会增加写入、空间和维护成本，因此本版不为每列建索引。对小表或返回大比例行的聚合，执行器选择顺序扫描可能合理；不能以“必须命中索引”作为性能结论。真实数据的EXPLAIN ANALYZE、行数和耗时应与机器、SQL、缓存条件同时记录在verification中。
+
+## 8. 迁移链与维护
+
+`4985e54cba1e`创建12表及全部模型约束/索引；`8c71e90ca4bf`创建五视图与两个触发器；`c10a760994ab`加入四个教学分区、NOAA来源和提供方距平±2°C默认阈值。seed只有参考元数据，没有伪造观测。管理员凭据由bootstrap从根.env建立，不写进迁移或Git。
+
+所有表的实际列、键、约束及索引如下。该字典由本仓库ORM结构生成并补充业务说明，变更模型后必须同步迁移和文档。
+
+<!-- DATA_DICTIONARY -->
+
+### users
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | INTEGER | 否 | PK；自动序列 | 用户主键 |
+| username | VARCHAR(64) | 否 | UNIQUE | 登录名 |
+| password_hash | VARCHAR(255) | 否 | — | Argon2密码哈希 |
+| display_name | VARCHAR(100) | 否 | — | 中文显示名 |
+| role | VARCHAR(16) | 否 | 默认 viewer | admin/analyst/viewer |
+| is_active | BOOLEAN | 否 | 默认 true | 账户是否启用 |
+| created_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 创建UTC时间 |
+| updated_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 修改UTC时间 |
+
+业务约束：
+
+- `ck_users_valid_role`：CHECK (role IN ('admin','analyst','viewer'))。
+- `uq_users_username`：UNIQUE (username)。
+
+### sea_areas
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | INTEGER | 否 | PK；自动序列 | 海域主键 |
+| name | VARCHAR(100) | 否 | UNIQUE | 教学分区名称 |
+| code | VARCHAR(32) | 否 | UNIQUE | 稳定业务编码 |
+| description | TEXT | 否 | 默认  | 教学分区定义与适用范围 |
+
+业务约束：
+
+- `uq_sea_areas_code`：UNIQUE (code)。
+- `uq_sea_areas_name`：UNIQUE (name)。
+
+### monitoring_points
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | INTEGER | 否 | PK；自动序列 | 点位主键 |
+| area_id | INTEGER | 否 | FK→sea_areas.id；ON DELETE RESTRICT | 所属教学分区 |
+| name | VARCHAR(120) | 否 | — | 显示名称 |
+| code | VARCHAR(64) | 否 | UNIQUE | 稳定点位编码 |
+| latitude | FLOAT | 否 | — | WGS84纬度 |
+| longitude | FLOAT | 否 | — | WGS84经度 |
+| kind | VARCHAR(32) | 否 | 默认 analysis_cell | analysis_cell或physical_station |
+| is_active | BOOLEAN | 否 | 默认 true | 是否参与监测 |
+| created_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 创建UTC时间 |
+
+业务约束：
+
+- `ck_monitoring_points_latitude_range`：CHECK (latitude BETWEEN -90 AND 90)。
+- `ck_monitoring_points_longitude_range`：CHECK (longitude BETWEEN -180 AND 180)。
+- `ck_monitoring_points_valid_kind`：CHECK (kind IN ('analysis_cell','physical_station'))。
+- `uq_monitoring_points_code`：UNIQUE (code)。
+- `uq_point_coordinates_kind`：UNIQUE (latitude, longitude, kind)。
+
+显式索引：
+
+- `ix_monitoring_points_area_active` (area_id, is_active)。
+- `ix_monitoring_points_lat_lon` (latitude, longitude)。
+
+### data_sources
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | INTEGER | 否 | PK；自动序列 | 来源主键 |
+| name | VARCHAR(200) | 否 | — | 提供方产品名称 |
+| code | VARCHAR(64) | 否 | UNIQUE | 稳定来源编码 |
+| url | TEXT | 否 | — | 来源URL |
+| description | TEXT | 否 | 默认  | 资料语义说明 |
+| license | TEXT | 否 | 默认 Public domain / NOAA | 许可与引用要求 |
+| created_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 登记UTC时间 |
+
+业务约束：
+
+- `uq_data_sources_code`：UNIQUE (code)。
+
+### import_runs
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | INTEGER | 否 | PK；自动序列 | 导入运行主键 |
+| source_id | INTEGER | 是 | FK→data_sources.id；ON DELETE RESTRICT | 来源，pending可为空 |
+| status | VARCHAR(16) | 否 | 默认 pending | pending/running/completed/failed |
+| start_date | DATE | 否 | — | 请求资料起始日 |
+| end_date | DATE | 否 | — | 请求资料截止日 |
+| bounds | JSONB | 否 | 默认 {} | 请求空间范围JSON |
+| stride | INTEGER | 否 | 默认 8 | 原生网格抽样步长 |
+| started_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 启动UTC时间 |
+| finished_at | TIMESTAMP WITH TIME ZONE | 是 | — | 结束UTC时间 |
+| records_imported | INTEGER | 否 | 默认 0 | 本批新插入观测数 |
+| records_skipped | INTEGER | 否 | 默认 0 | 重复或跳过计数 |
+| error_message | TEXT | 是 | — | 失败原因 |
+| provenance | JSONB | 否 | 默认 {} | 请求URL/文件sha256/取回时间/覆盖等清单 |
+
+业务约束：
+
+- `ck_import_runs_nonnegative_counts`：CHECK (records_imported >= 0 AND records_skipped >= 0)。
+- `ck_import_runs_ordered_dates`：CHECK (end_date >= start_date)。
+- `ck_import_runs_valid_status`：CHECK (status IN ('pending','running','completed','failed'))。
+- `ck_import_runs_valid_stride`：CHECK (stride BETWEEN 1 AND 80)。
+
+显式索引：
+
+- `ix_import_runs_started_at` (started_at)。
+
+### observations
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | BIGINT | 否 | PK；自动序列 | 观测主键 |
+| point_id | INTEGER | 否 | FK→monitoring_points.id；ON DELETE RESTRICT | 分析格点/测站身份 |
+| source_id | INTEGER | 否 | FK→data_sources.id；ON DELETE RESTRICT | 科学资料来源 |
+| import_run_id | INTEGER | 是 | FK→import_runs.id；ON DELETE SET NULL | 首次写入的导入运行 |
+| observed_on | DATE | 否 | — | 资料日期 |
+| sst | FLOAT | 否 | — | 海表温度摄氏度 |
+| anomaly | FLOAT | 是 | — | 提供方气候态距平摄氏度，可缺测 |
+| quality_flag | VARCHAR(64) | 否 | 默认 provider_analysis | 资料类别/质量标签 |
+| created_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 入库UTC时间 |
+
+业务约束：
+
+- `ck_observations_plausible_anomaly`：CHECK (anomaly IS NULL OR anomaly BETWEEN -25 AND 25)。
+- `ck_observations_plausible_sst`：CHECK (sst BETWEEN -5 AND 45)。
+- `uq_observation_point_date_source`：UNIQUE (point_id, observed_on, source_id)。
+
+显式索引：
+
+- `ix_observations_date_point` (observed_on, point_id)。
+- `ix_observations_point_date` (point_id, observed_on)。
+- `ix_observations_source` (source_id)。
+
+### alert_rules
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | INTEGER | 否 | PK；自动序列 | 规则主键 |
+| name | VARCHAR(120) | 否 | — | 规则名称 |
+| metric | VARCHAR(16) | 否 | — | sst或anomaly |
+| operator | VARCHAR(2) | 否 | — | 大于/大于等于/小于/小于等于 |
+| threshold | FLOAT | 否 | — | 阈值摄氏度 |
+| severity | VARCHAR(16) | 否 | 默认 warning | info/warning/critical |
+| is_active | BOOLEAN | 否 | 默认 true | 是否启用 |
+| created_by | INTEGER | 是 | FK→users.id；ON DELETE SET NULL | 创建账户 |
+| created_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 创建UTC时间 |
+| updated_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 修改UTC时间 |
+
+业务约束：
+
+- `ck_alert_rules_valid_metric`：CHECK (metric IN ('sst','anomaly'))。
+- `ck_alert_rules_valid_operator`：CHECK (operator IN ('>','>=','<','<='))。
+- `ck_alert_rules_valid_severity`：CHECK (severity IN ('info','warning','critical'))。
+- `uq_alert_rule_name`：UNIQUE (name)。
+
+### alerts
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | BIGINT | 否 | PK；自动序列 | 预警主键 |
+| point_id | INTEGER | 否 | FK→monitoring_points.id；ON DELETE RESTRICT | 触发点位 |
+| rule_id | INTEGER | 否 | FK→alert_rules.id；ON DELETE RESTRICT | 触发规则 |
+| observation_id | BIGINT | 是 | FK→observations.id；ON DELETE RESTRICT | 触发观测证据 |
+| observed_on | DATE | 否 | — | 触发资料日 |
+| severity | VARCHAR(16) | 否 | — | 触发时级别快照 |
+| status | VARCHAR(16) | 否 | 默认 active | active或acknowledged |
+| message | TEXT | 否 | — | 触发时说明快照 |
+| actual_value | FLOAT | 否 | — | 触发时实际值 |
+| threshold | FLOAT | 否 | — | 触发时阈值快照 |
+| acknowledged_by | INTEGER | 是 | FK→users.id；ON DELETE SET NULL | 确认账户 |
+| acknowledged_at | TIMESTAMP WITH TIME ZONE | 是 | — | 确认UTC时间 |
+| created_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 生成UTC时间 |
+
+业务约束：
+
+- `ck_alerts_acknowledgement_consistent`：CHECK ((status = 'active' AND acknowledged_at IS NULL AND acknowledged_by IS NULL) OR (status = 'acknowledged' AND acknowledged_at IS NOT NULL))。
+- `ck_alerts_valid_severity`：CHECK (severity IN ('info','warning','critical'))。
+- `ck_alerts_valid_status`：CHECK (status IN ('active','acknowledged'))。
+- `uq_alert_rule_point_date`：UNIQUE (rule_id, point_id, observed_on)。
+
+显式索引：
+
+- `ix_alerts_point_date` (point_id, observed_on)。
+- `ix_alerts_status_date` (status, observed_on)。
+
+### forecast_runs
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | INTEGER | 否 | PK；自动序列 | 预测运行主键 |
+| point_id | INTEGER | 否 | FK→monitoring_points.id；ON DELETE RESTRICT | 建模点位 |
+| model_name | VARCHAR(100) | 否 | 默认 pending | 实际选定模型名 |
+| status | VARCHAR(16) | 否 | 默认 pending | pending/running/completed/failed |
+| trained_until | DATE | 是 | — | 训练资料最后日期 |
+| horizon | INTEGER | 否 | 默认 3 | 预测最大步长1至3日 |
+| metrics | JSONB | 否 | 默认 {} | 真实回测指标/划分/覆盖率JSON |
+| parameters | JSONB | 否 | 默认 {} | 模型参数/特征配置JSON |
+| error_message | TEXT | 是 | — | 失败原因 |
+| created_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 运行创建UTC时间 |
+| finished_at | TIMESTAMP WITH TIME ZONE | 是 | — | 完成UTC时间 |
+
+业务约束：
+
+- `ck_forecast_runs_valid_horizon`：CHECK (horizon BETWEEN 1 AND 3)。
+- `ck_forecast_runs_valid_status`：CHECK (status IN ('pending','running','completed','failed'))。
+
+显式索引：
+
+- `ix_forecast_runs_point_created` (point_id, created_at)。
+
+### forecasts
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | BIGINT | 否 | PK；自动序列 | 预测输出主键 |
+| run_id | INTEGER | 否 | FK→forecast_runs.id；ON DELETE CASCADE | 所属预测运行 |
+| point_id | INTEGER | 否 | FK→monitoring_points.id；ON DELETE RESTRICT | 冗余点位，触发器保持与run一致 |
+| target_date | DATE | 否 | — | 预测目标日，触发器约束 |
+| horizon | INTEGER | 否 | — | 1至3日步长 |
+| predicted_sst | FLOAT | 否 | — | 预测海温摄氏度 |
+| lower_bound | FLOAT | 是 | — | 经验区间下界 |
+| upper_bound | FLOAT | 是 | — | 经验区间上界 |
+
+业务约束：
+
+- `ck_forecasts_ordered_interval`：CHECK (lower_bound IS NULL OR upper_bound IS NULL OR lower_bound <= upper_bound)。
+- `ck_forecasts_valid_horizon`：CHECK (horizon BETWEEN 1 AND 3)。
+- `uq_forecast_run_horizon`：UNIQUE (run_id, horizon)。
+- `uq_forecast_run_target`：UNIQUE (run_id, target_date)。
+
+显式索引：
+
+- `ix_forecasts_point_date` (point_id, target_date)。
+
+### query_logs
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | BIGINT | 否 | PK；自动序列 | SQL请求日志主键 |
+| user_id | INTEGER | 是 | FK→users.id；ON DELETE SET NULL | 请求账户 |
+| question | TEXT | 否 | — | 用户问题或手动SQL标签 |
+| sql | TEXT | 是 | — | 生成/提交SQL |
+| provider | VARCHAR(32) | 否 | — | DeepSeek或manual |
+| model | VARCHAR(100) | 是 | — | 实际配置模型名 |
+| status | VARCHAR(16) | 否 | — | success/error/blocked |
+| row_count | INTEGER | 否 | 默认 0 | 实际返回行数 |
+| elapsed_ms | FLOAT | 否 | 默认 0 | 数据库执行耗时毫秒 |
+| error_message | TEXT | 是 | — | 失败/阻止原因 |
+| created_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 请求记录UTC时间 |
+
+业务约束：
+
+- `ck_query_logs_nonnegative_metrics`：CHECK (row_count >= 0 AND elapsed_ms >= 0)。
+- `ck_query_logs_valid_status`：CHECK (status IN ('success','error','blocked'))。
+
+显式索引：
+
+- `ix_query_logs_user_created` (user_id, created_at)。
+
+### audit_logs
+
+| 字段 | PostgreSQL类型 | 可空 | 键/默认值 | 含义 |
+|---|---|---|---|---|
+| id | BIGINT | 否 | PK；自动序列 | 管理审计主键 |
+| user_id | INTEGER | 是 | FK→users.id；ON DELETE SET NULL | 操作账户，系统恢复可空 |
+| action | VARCHAR(80) | 否 | — | 操作类型 |
+| entity_type | VARCHAR(80) | 否 | — | 实体类型 |
+| entity_id | VARCHAR(80) | 是 | — | 目标实体标识 |
+| details | JSONB | 否 | 默认 {} | 变更摘要JSON，不含密码 |
+| created_at | TIMESTAMP WITH TIME ZONE | 否 | 默认 now() | 记录UTC时间 |
+
+业务约束：
+
+- 除主键/外键外无额外CHECK或UNIQUE。
+
+显式索引：
+
+- `ix_audit_logs_created_at` (created_at)。

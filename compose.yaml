@@ -1,0 +1,42 @@
+name: ocean-sentinel
+services:
+  database:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ocean_owner
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?Run local environment initialization first}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+      READONLY_DB_PASSWORD: ${READONLY_DB_PASSWORD:?Set READONLY_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/init-postgres.sh:/docker-entrypoint-initdb.d/01-ocean.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ocean_owner -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://ocean_app:${APP_DB_PASSWORD}@database:5432/ocean_sentinel
+      SQL_READONLY_DATABASE_URL: postgresql+psycopg://ocean_reader:${READONLY_DB_PASSWORD}@database:5432/ocean_sentinel
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?Set BOOTSTRAP_ADMIN_PASSWORD}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["ocean-cache:/app/data/raw"]
+    depends_on:
+      database: {condition: service_healthy}
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports: ["127.0.0.1:5173:80"]
+    depends_on: [backend]
+volumes:
+  pgdata:
+  ocean-cache:

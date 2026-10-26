@@ -1,0 +1,65 @@
+{
+  "captured_at": "2026-10-26T07:20:53.254683+00:00",
+  "checks": [
+    {
+      "example": 1,
+      "returned_rows": 4,
+      "truncated": false,
+      "passed": true
+    },
+    {
+      "example": 2,
+      "returned_rows": 173,
+      "truncated": false,
+      "passed": true
+    },
+    {
+      "example": 3,
+      "returned_rows": 500,
+      "truncated": true,
+      "passed": true
+    },
+    {
+      "example": 4,
+      "returned_rows": 30,
+      "truncated": false,
+      "passed": true
+    },
+    {
+      "example": 5,
+      "returned_rows": 1,
+      "truncated": false,
+      "passed": true
+    },
+    {
+      "example": 6,
+      "returned_rows": 4,
+      "truncated": false,
+      "passed": true
+    },
+    {
+      "example": 7,
+      "returned_rows": 144,
+      "truncated": false,
+      "passed": true
+    },
+    {
+      "example": 8,
+      "returned_rows": 14,
+      "truncated": false,
+      "passed": true
+    },
+    {
+      "example": 9,
+      "returned_rows": 4,
+      "truncated": false,
+      "passed": true
+    },
+    {
+      "example": 10,
+      "returned_rows": 6,
+      "truncated": false,
+      "passed": true
+    }
+  ]
+}

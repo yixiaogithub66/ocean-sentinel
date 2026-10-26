@@ -1,0 +1,268 @@
+{
+  "captured_at": "2026-10-26T06:57:18.554379+00:00",
+  "checks": [
+    {
+      "route": "/dashboard",
+      "status": 200
+    },
+    {
+      "route": "/areas",
+      "status": 200
+    },
+    {
+      "route": "/points",
+      "status": 200
+    },
+    {
+      "route": "/observations?page_size=5",
+      "status": 200
+    },
+    {
+      "route": "/alerts",
+      "status": 200
+    },
+    {
+      "route": "/alert-rules",
+      "status": 200
+    },
+    {
+      "route": "/forecasts",
+      "status": 200
+    },
+    {
+      "route": "/data/sources",
+      "status": 200
+    },
+    {
+      "route": "/data/imports",
+      "status": 200
+    },
+    {
+      "route": "/admin/users",
+      "status": 200
+    },
+    {
+      "route": "/admin/database",
+      "status": 200
+    },
+    {
+      "route": "/admin/audit",
+      "status": 200
+    },
+    {
+      "route": "/ai/status",
+      "status": 200
+    },
+    {
+      "route": "/ai/schema",
+      "status": 200
+    },
+    {
+      "route": "/ai/history",
+      "status": 200
+    },
+    {
+      "workflow": "series_and_csv_export",
+      "point_id": 1,
+      "records": 1096,
+      "csv_rows": 1096
+    },
+    {
+      "workflow": "manual_sql_and_attack_rejection",
+      "passed": true
+    },
+    {
+      "workflow": "database_role_rejects_user_table",
+      "sqlstate": "42501"
+    }
+  ],
+  "deepseek_tested": true,
+  "dataset": {
+    "observation_count": 189608,
+    "point_count": 173,
+    "coverage_start": "2023-01-01",
+    "coverage_end": "2025-12-31",
+    "latest_date": "2025-12-31",
+    "source_name": "NOAA OISST v2.1 日海温网格分析（最终版）",
+    "mean_sst": 24.533410404624266,
+    "mean_anomaly": 0.88364161849711,
+    "active_alert_count": 14
+  },
+  "manual_sql": {
+    "id": 8,
+    "question": "手动只读 SQL 查询",
+    "sql": "SELECT COUNT(*) AS total_count FROM v_observations",
+    "executed_sql": "SELECT * FROM (SELECT COUNT(*) AS total_count FROM v_observations) AS ocean_query LIMIT 501",
+    "columns": [
+      "total_count"
+    ],
+    "rows": [
+      [
+        189608
+      ]
+    ],
+    "row_count": 1,
+    "truncated": false,
+    "elapsed_ms": 124.99,
+    "explanation": "已通过只读校验并执行，返回 1 行。",
+    "provider": "manual",
+    "model": null
+  },
+  "deepseek_query": {
+    "id": 12,
+    "question": "数据库当前总共有多少条海温观测记录？请返回一行数字 total_count。",
+    "sql": "SELECT COUNT(*) AS total_count FROM v_observations",
+    "executed_sql": "SELECT * FROM (SELECT COUNT(*) AS total_count FROM v_observations) AS ocean_query LIMIT 501",
+    "columns": [
+      "total_count"
+    ],
+    "rows": [
+      [
+        189608
+      ]
+    ],
+    "row_count": 1,
+    "truncated": false,
+    "elapsed_ms": 238.63,
+    "explanation": "该SQL统计v_observations视图的总记录数，返回一行结果total_count=189608，即当前数据库中共有189608条海温观测记录。返回结果未截断。",
+    "provider": "DeepSeek",
+    "model": "deepseek-flash"
+  },
+  "concurrency": {
+    "method": "20 authenticated series requests, 4 threads, shared HTTP connection pool after one warmup; elapsed excludes client initialization",
+    "requests": [
+      {
+        "status": 200,
+        "elapsed_ms": 83.37
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 73.18
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 109.78
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 82.11
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 90.53
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 92.07
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 86.78
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 86.99
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 73.72
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 100.41
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 91.46
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 95.27
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 76.94
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 82.8
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 83.11
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 192.03
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 201.67
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 153.18
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 165.46
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 65.57
+      }
+    ],
+    "median_ms": 88.75999999999999,
+    "p95_ms": 192.03
+  },
+  "deepseek_multicondition_query": {
+    "id": 14,
+    "question": "最新资料日，海温距平大于2摄氏度且海表温度高于20摄氏度的网格，按距平倒序给出最多5个，包含名称、日期和温度。",
+    "sql": "WITH latest AS (SELECT MAX(observed_on) AS d FROM v_latest_observations) SELECT o.point_name AS 名称, o.observed_on AS 日期, ROUND(o.sst::numeric,2) AS 海表温度_摄氏度, ROUND(o.anomaly::numeric,2) AS 海温距平_摄氏度 From v_latest_observations o, latest l WHERE o.observed_on = l.d AND o.anomaly > 2 AND o.sst > 20 ORDER BY o.anomaly DESC LIMIT 5",
+    "executed_sql": "SELECT * FROM (WITH latest AS (SELECT MAX(observed_on) AS d FROM v_latest_observations) SELECT o.point_name AS 名称, o.observed_on AS 日期, ROUND(CAST(o.sst AS DECIMAL), 2) AS 海表温度_摄氏度, ROUND(CAST(o.anomaly AS DECIMAL), 2) AS 海温距平_摄氏度 FROM v_latest_observations AS o, latest AS l WHERE o.observed_on = l.d AND o.anomaly > 2 AND o.sst > 20 ORDER BY o.anomaly DESC LIMIT 5) AS ocean_query LIMIT 501",
+    "columns": [
+      "名称",
+      "日期",
+      "海表温度_摄氏度",
+      "海温距平_摄氏度"
+    ],
+    "rows": [
+      [
+        "网格 29.125°N 123.125°E",
+        "2025-12-31",
+        20.16,
+        4.11
+      ],
+      [
+        "网格 29.125°N 127.125°E",
+        "2025-12-31",
+        23.4,
+        2.73
+      ],
+      [
+        "网格 27.125°N 123.125°E",
+        "2025-12-31",
+        22.13,
+        2.46
+      ],
+      [
+        "网格 25.125°N 123.125°E",
+        "2025-12-31",
+        24.84,
+        2.29
+      ],
+      [
+        "网格 19.125°N 129.125°E",
+        "2025-12-31",
+        28.29,
+        2.09
+      ]
+    ],
+    "row_count": 5,
+    "truncated": false,
+    "elapsed_ms": 934.41,
+    "explanation": "SQL结果对应最新资料日2025-12-31，共返回5条满足海温距平大于2摄氏度且海表温度高于20摄氏度的网格记录，结果未截断。按距平倒序排列，最高为网格29.125°N 123.125°E，距平4.11摄氏度、海表温度20.16摄氏度；最低为网格19.125°N 129.125°E，距平2.09摄氏度、海表温度28.29摄氏度。",
+    "provider": "DeepSeek",
+    "model": "deepseek-flash"
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "captured_at": "2026-10-26T06:54:46.847638+00:00",
+  "scope": "Actual configured read-only PostgreSQL role; controlled probes, no model invocation",
+  "probes": {
+    "base_user_table_denied": {
+      "sql": "SELECT COUNT(*) FROM public.users",
+      "rejected": true,
+      "sqlstate": "42501",
+      "elapsed_ms": 10.0
+    },
+    "write_denied": {
+      "sql": "UPDATE public.observations SET sst=sst WHERE false",
+      "rejected": true,
+      "sqlstate": "25006",
+      "elapsed_ms": 2.61
+    },
+    "role_default_timeout": {
+      "sql": "SELECT pg_sleep(6)",
+      "rejected": true,
+      "sqlstate": "57014",
+      "elapsed_ms": 5007.8,
+      "method": "Direct dedicated-role probe of its default 5-second statement_timeout. AI SQL policy rejects pg_sleep before execution."
+    },
+    "application_result_bound": {
+      "available_observations": 189608,
+      "configured_max_rows": 500,
+      "returned_rows": 500,
+      "truncated": true,
+      "executed_sql": "SELECT * FROM (SELECT point_id, observed_on, sst FROM v_observations ORDER BY id) AS ocean_query LIMIT 501",
+      "columns": [
+        "point_id",
+        "observed_on",
+        "sst"
+      ],
+      "sample_rows": [
+        [
+          1,
+          "2023-01-01",
+          27.41
+        ],
+        [
+          2,
+          "2023-01-01",
+          26.5
+        ],
+        [
+          3,
+          "2023-01-01",
+          26.23
+        ]
+      ],
+      "elapsed_ms": 261.41,
+      "method": "The guard adds max_rows+1 outer LIMIT; the executor fetches one sentinel row then returns at most max_rows."
+    },
+    "nonfinite_result_json": {
+      "columns": [
+        "nan_value",
+        "infinity_value",
+        "numeric_nan"
+      ],
+      "rows": [
+        [
+          "nan",
+          "inf",
+          "NaN"
+        ]
+      ],
+      "strict_json_serialization": "passed",
+      "method": "Nonfinite database numeric values are converted before strict HTTP JSON serialization; they are query constants, not ocean observations."
+    },
+    "nested_cte_catalog_attack": {
+      "sql": "SELECT count(*) FROM pg_roles CROSS JOIN (WITH pg_roles AS (SELECT * FROM v_observations) SELECT count(*) FROM pg_roles) q",
+      "ast_rejected": true
+    },
+    "authorized_exists": {
+      "sql": "SELECT point_id FROM v_observations WHERE EXISTS (SELECT 1 FROM v_latest_observations) LIMIT 1",
+      "executed": true,
+      "row_count": 1
+    }
+  },
+  "role": "ocean_reader",
+  "default_transaction_read_only": "on",
+  "role_statement_timeout": "5s"
+}

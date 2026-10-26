@@ -1,0 +1,110 @@
+{
+  "status": "passed",
+  "checked_at": "2026-10-26T07:27:17.610020+00:00",
+  "source": "docs/course-report.md",
+  "output": "docs/海温智测课程设计报告.pdf",
+  "builder": "scripts/build_report.py",
+  "source_sha256": "9d910432f754117609740680c0ed41d92555d8414b07c6c7ea68bed95e91ed81",
+  "pdf_sha256": "d3532dee4ecf39634899ddc51021005feacb8a510bb0c760c53141cfa9bc6d28",
+  "builder_sha256": "3fc488eb24c92bef9146a19bf51f995da3f5675d4091513270d37fc778d53198",
+  "source_han_characters": 12430,
+  "pages": 20,
+  "pdf_bytes": 814150,
+  "visual_qa": {
+    "renderer": "Poppler pdftoppm",
+    "dpi": 110,
+    "all_pages_reviewed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "preview_directory": ".local/report-preview/",
+    "last_render_prefix": "revised",
+    "issues_remaining": [],
+    "fixes": [
+      "kept section heading and ER figure together",
+      "kept screenshot heading with its image",
+      "one full-width screenshot per page for legibility",
+      "kept final references together without a nearly empty extra page"
+    ],
+    "latest_revision_check": "page 13 visually reviewed after final wording revision; every other page is raster-identical to the preceding fully reviewed version",
+    "wording_revision": {
+      "unchanged_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "changed_pages": [
+        13
+      ]
+    }
+  },
+  "content_checks": {
+    "source_prose_blocks_checked": 101,
+    "missing_source_prose_blocks": 0,
+    "all_3_sha256_strings_preserved": true,
+    "no_unresolved_runtime_placeholders": true,
+    "no_raw_mermaid_in_pdf": true,
+    "characters_outside_printable_area": [],
+    "outline_entries": 17,
+    "hyperlinks": {
+      "internal": 38,
+      "external": 4,
+      "unresolved": 0
+    },
+    "fonts": {
+      "/Helvetica": false,
+      "/AAAAAA+SimSun-0": true,
+      "/AAAAAB+SimSun-0": true,
+      "/AAAAAC+SimSun-0": true,
+      "/AAAAAD+SimSun-0": true,
+      "/AAAAAA+SimHei": true,
+      "/AAAAAB+SimHei": true,
+      "/AAAAAA+Consolas": true
+    },
+    "nonstandard_fonts_embedded": true
+  },
+  "figures": {
+    "vector_architecture": 1,
+    "vector_core_entity_relationships": 1,
+    "actual_application_screenshots": 3
+  },
+  "static_check": "ruff scripts/build_report.py passed",
+  "limitations": [
+    "personal name, student number, class and supervisor remain explicitly for the submitter to fill",
+    "PDF is a rendered companion; Markdown remains the editable source"
+  ]
+}
