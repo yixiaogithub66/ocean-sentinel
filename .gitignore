@@ -26,3 +26,10 @@ data/processed/
 .idea/
 .vscode/
 docs/private/
+docs/presentation/*.pptx
+docs/presentation/*.audited.html
+docs/presentation/*_audit/
+docs/presentation/*_measurements*
+docs/presentation/*_preflight*
+docs/presentation/*_self_check*
+docs/presentation/*_verify*

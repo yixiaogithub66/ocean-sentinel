@@ -1,0 +1,117 @@
+{
+  "prepared_date": "2026-11-08",
+  "application_evidence_date": "2026-10-26",
+  "slide_count": 10,
+  "aspect_ratio": 1.777777778,
+  "embedded_font_parts": 4,
+  "slides": [
+    {
+      "page": 1,
+      "editable_text_shapes": 13,
+      "text_characters": 168,
+      "shape_count": 17,
+      "notes_present": true,
+      "all_source_text_preserved": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 2,
+      "editable_text_shapes": 11,
+      "text_characters": 234,
+      "shape_count": 18,
+      "notes_present": true,
+      "all_source_text_preserved": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 3,
+      "editable_text_shapes": 28,
+      "text_characters": 407,
+      "shape_count": 38,
+      "notes_present": true,
+      "all_source_text_preserved": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 4,
+      "editable_text_shapes": 39,
+      "text_characters": 578,
+      "shape_count": 79,
+      "notes_present": true,
+      "all_source_text_preserved": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 5,
+      "editable_text_shapes": 27,
+      "text_characters": 438,
+      "shape_count": 39,
+      "notes_present": true,
+      "all_source_text_preserved": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 6,
+      "editable_text_shapes": 21,
+      "text_characters": 316,
+      "shape_count": 28,
+      "notes_present": true,
+      "all_source_text_preserved": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 7,
+      "editable_text_shapes": 32,
+      "text_characters": 536,
+      "shape_count": 43,
+      "notes_present": true,
+      "all_source_text_preserved": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 8,
+      "editable_text_shapes": 23,
+      "text_characters": 538,
+      "shape_count": 26,
+      "notes_present": true,
+      "all_source_text_preserved": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 9,
+      "editable_text_shapes": 24,
+      "text_characters": 408,
+      "shape_count": 30,
+      "notes_present": true,
+      "all_source_text_preserved": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 10,
+      "editable_text_shapes": 19,
+      "text_characters": 339,
+      "shape_count": 25,
+      "notes_present": true,
+      "all_source_text_preserved": true,
+      "slide_xml_unchanged_after_notes": true
+    }
+  ],
+  "artifacts": {
+    "海温智测-应用系统开发.pptx": {
+      "bytes": 782335,
+      "sha256": "b7ab79a33b4497c0ce0ef7b9d747a78d6724c7719b1a3a02455899e0c51bdbab",
+      "hash_normalization": "byte-exact"
+    },
+    "海温智测-应用系统开发.html": {
+      "bytes": 550492,
+      "sha256": "31c058e924c52bb770439512ca563c1e856e97352e64e910c280d91460eabbfc",
+      "hash_normalization": "UTF-8 with LF line endings"
+    },
+    "海温智测-应用系统开发.audited.html": {
+      "bytes": 550492,
+      "sha256": "31c058e924c52bb770439512ca563c1e856e97352e64e910c280d91460eabbfc",
+      "hash_normalization": "UTF-8 with LF line endings"
+    }
+  },
+  "scope": "Document package verification; visual audit is recorded separately."
+}

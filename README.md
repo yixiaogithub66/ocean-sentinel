@@ -87,6 +87,7 @@ npm run build
 - [数据库设计与完整数据字典](docs/database-design.md)、[需求追踪矩阵](docs/traceability.md)
 - [数据库初始化 SQL、结构快照与查询实例](database/README.md)
 - [课程设计报告源稿](docs/course-report.md)、[课程设计报告 PDF](docs/海温智测课程设计报告.pdf)
+- [应用开发演示稿：HTML、PPTX与核验说明](docs/presentation/README.md)
 - [架构决策](docs/adr.md)、[测试与运行证据](docs/verification.md)
 
 本项目采用AI辅助开发，分工与使用情况如实记录于报告。提交者需填写个人信息，理解设计与代码，并按课程规定审阅提交材料。
