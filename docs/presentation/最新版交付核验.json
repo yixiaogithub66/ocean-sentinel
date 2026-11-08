@@ -1,0 +1,138 @@
+{
+  "prepared_date": "2026-11-08",
+  "application_revision": "7ff809d",
+  "evidence_dates": {
+    "ui_and_frontend": "2026-11-08",
+    "science_database_and_model": "2026-10-26"
+  },
+  "slide_count": 10,
+  "aspect_ratio": 1.777777778,
+  "embedded_font_parts": 4,
+  "slides": [
+    {
+      "page": 1,
+      "editable_text_shapes": 13,
+      "shape_count": 17,
+      "all_source_text_preserved": true,
+      "notes_present": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 2,
+      "editable_text_shapes": 11,
+      "shape_count": 17,
+      "all_source_text_preserved": true,
+      "notes_present": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 3,
+      "editable_text_shapes": 28,
+      "shape_count": 38,
+      "all_source_text_preserved": true,
+      "notes_present": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 4,
+      "editable_text_shapes": 42,
+      "shape_count": 85,
+      "all_source_text_preserved": true,
+      "notes_present": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 5,
+      "editable_text_shapes": 27,
+      "shape_count": 39,
+      "all_source_text_preserved": true,
+      "notes_present": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 6,
+      "editable_text_shapes": 19,
+      "shape_count": 26,
+      "all_source_text_preserved": true,
+      "notes_present": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 7,
+      "editable_text_shapes": 29,
+      "shape_count": 38,
+      "all_source_text_preserved": true,
+      "notes_present": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 8,
+      "editable_text_shapes": 23,
+      "shape_count": 26,
+      "all_source_text_preserved": true,
+      "notes_present": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 9,
+      "editable_text_shapes": 14,
+      "shape_count": 19,
+      "all_source_text_preserved": true,
+      "notes_present": true,
+      "slide_xml_unchanged_after_notes": true
+    },
+    {
+      "page": 10,
+      "editable_text_shapes": 19,
+      "shape_count": 25,
+      "all_source_text_preserved": true,
+      "notes_present": true,
+      "slide_xml_unchanged_after_notes": true
+    }
+  ],
+  "html_verification": {
+    "desktop_pages": 10,
+    "phone_pages": 10,
+    "geometry_issues": 0,
+    "external_requests": [],
+    "page_errors": [],
+    "arrow_navigation": true,
+    "space_navigation": true,
+    "editing_enabled": true,
+    "exported_html_bytes": 713802
+  },
+  "quantitative_geometry": {
+    "page": 6,
+    "meaning": "chronological train/validation/test proportions",
+    "source_percentages": [
+      60,
+      20,
+      20
+    ],
+    "native_mark_widths_px": [
+      492,
+      164,
+      164
+    ],
+    "scale_px_per_percentage_point": 8.2,
+    "gaps_excluded_from_scale": true
+  },
+  "artifacts": {
+    "海温智测-最新版系统开发.pptx": {
+      "bytes": 806171,
+      "sha256": "b438aa59da00af394af6aa66766e92c046fcdd1be919d0ba4dbba209cc6730d7",
+      "hash_normalization": "byte-exact"
+    },
+    "海温智测-最新版系统开发.html": {
+      "bytes": 713849,
+      "sha256": "076cd803945ea2879e9ccd15009a46f55177c9afa014a504447fad33c70ca19b",
+      "hash_normalization": "UTF-8 with LF line endings"
+    },
+    "海温智测-最新版系统开发.audited.html": {
+      "bytes": 713849,
+      "sha256": "076cd803945ea2879e9ccd15009a46f55177c9afa014a504447fad33c70ca19b",
+      "hash_normalization": "UTF-8 with LF line endings"
+    }
+  },
+  "scope": "Document package and offline HTML checks. PowerPoint page comparison recorded separately; no new external model or scientific tests claimed."
+}
