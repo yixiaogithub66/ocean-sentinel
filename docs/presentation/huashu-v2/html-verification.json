@@ -1,0 +1,35 @@
+{
+  "overview_count": 10,
+  "selected": "3 / 10 应用负责处理，数据库保存事实",
+  "arrow_navigation": "4 / 10 十二张表，围绕观测事实展开",
+  "reload_restored": "4 / 10 十二张表，围绕观测事实展开",
+  "escape_mode": "overview",
+  "views": [
+    {
+      "width": 1440,
+      "height": 900,
+      "scroll": [
+        1440,
+        900
+      ],
+      "stage": [
+        1440,
+        810
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "scroll": [
+        390,
+        844
+      ],
+      "stage": [
+        390,
+        219.375
+      ]
+    }
+  ],
+  "errors": [],
+  "external_requests": []
+}

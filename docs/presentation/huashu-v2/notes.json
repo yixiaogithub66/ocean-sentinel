@@ -1,0 +1,52 @@
+[
+  {
+    "page": 1,
+    "title": "海温智测",
+    "note": "2026-11-08视觉重构。地图逐点绘制自本机PostgreSQL最新资料日2025-12-31的173个真实格心，颜色连续映射2至30°C。陆地轮廓Natural Earth 1:110m。来源NOAA OISST v2.1，分析格心并非实体测站。覆盖2023—2025连续1096日，189608条观测；资料规模见docs/evidence/science.json。"
+  },
+  {
+    "page": 2,
+    "title": "用户任务",
+    "note": "截图来自2026-11-08真实系统，仅裁切等比缩放。七页面：总览、观测、异常、预测、问数、数据管理、系统管理。角色viewer/analyst/admin在后端验证。CSV使用当前筛选、受导出行数限制。来源docs/media/latest/dashboard.png、docs/api-contract.md、docs/evidence/ui-refinement.json。"
+  },
+  {
+    "page": 3,
+    "title": "应用负责处理，数据库保存事实",
+    "note": "架构来源：docs/architecture.md、docs/api-contract.md、docs/database-design.md；实现：backend/app/models.py、backend/app/services/ai_query.py、backend/app/services/sql_guard.py及backend/alembic/。React/TypeScript、FastAPI与PostgreSQL构成本地模块化单体。NOAA提供真实OISST v2.1网格分析资料，DeepSeek生成候选SQL与受限结果解释；应用执行同一守卫后，使用仅获五个安全视图SELECT权限的读账号执行。普通业务写入由应用连接承担。十二张业务表、五个security_barrier安全视图与两个数据库触发器，分别对应关系存储、安全科学查询、历史坐标保护与预测冗余一致性。官方标识使用主模块d.LOGOS下的React、FastAPI、PostgreSQL、NOAA与DeepSeek原始资产；出处见shared/logos/asset-sources.md，保持原比例与原色。"
+  },
+  {
+    "page": 4,
+    "title": "十二张表，围绕观测事实展开",
+    "note": "来源：docs/database-design.md概念模型、函数依赖、数据字典；backend/app/models.py及backend/alembic/。图中完整列出十二张业务表，只绘制主要关系。外键可空项用*标注：import_runs.source_id、observations.import_run_id、alerts.observation_id、query_logs.user_id、audit_logs.user_id。标注为最大基数，不代表每个父行必有子行。省略的辅助关系包括：alerts.point_id、forecasts.point_id、alert_rules.created_by及alerts.acknowledged_by。观测业务键为(point_id, observed_on, source_id)。forecasts保留point_id和target_date冗余检索列，由数据库触发器强制与运行的格心、训练截止加步长一致；不将预测表宣称为严格第三范式。"
+  },
+  {
+    "page": 5,
+    "title": "重复导入，新增仍然是零",
+    "note": "实测来源：docs/evidence/science.json的real_duplicate_day_import：run_id=3，status=completed，records_imported=0，records_skipped=270；其中173条有效海洋资料重复，97行陆地掩膜缺温。该证据采集于2026-10-26，不宣称2026-11-08重新执行该导入。比例条按173:97绘制，表示跳过行的构成。事务来源：docs/database-design.md第4节；实现backend/app/services/ocean_data.py的import_noaa。运行记录先持久化，获取和校验文件后执行资料事务；观测UNIQUE(point_id, observed_on, source_id)与PostgreSQL ON CONFLICT DO NOTHING共同保证幂等并保留原始来源。失败后rollback资料，再以独立commit保存failed状态及错误；provenance保留时间范围、来源URL、获取时间与SHA-256，不暴露机器本地路径。"
+  },
+  {
+    "page": 6,
+    "title": "预测与验证",
+    "note": "示范格心140：29.125N123.125E。图展示2025-12-02至12-31真实序列及已保存run_id=3的2026-01-01至03预测；经验区间来自验证集残差校准。未重新训练模型。历史回测为2026-10-26，时序60/20/20拆分，三步长测试MAE均值模型0.308043°C、持续性0.35125°C，仅此格心。选择failed运行不显示旧运行指标，HTTP请求错误可以保留先前历史运行。阈值预警不是长期海洋热浪识别。来源docs/evidence/science.json、.local/deck-redesign/assets/example-series.json和example-forecasts.json。"
+  },
+  {
+    "page": 7,
+    "title": "安全问数",
+    "note": "SQL生成阶段提供5个安全视图结构与资料末日，解释阶段可提供问题、SQL、列名、最多30行受限科学结果。绝不发送凭据或用户表。AST校验引用、嵌套作用域、函数与语句类型；ocean_reader独立角色仅视图SELECT，执行只读事务、5秒语句超时、最多500行。自然语言与manual SQL共用校验链。11月8日截图为手动SQL，COUNT=189608；10月26日校园DeepSeek真实模型联调另见campus-api-direct.json。query-security.json角色探针用户表访问42501、写入25006。"
+  },
+  {
+    "page": 8,
+    "title": "查询性能",
+    "note": "来源docs/evidence/query-benchmark.json，2026-10-26实验。189608行真实资料，单格心point_id=1，observed_on>=2025-10-03，按日期排序；7次热缓存正常计划执行中位0.076ms，对照68.662ms为事务内禁用索引访问。正常计划Bitmap Index Scan→Bitmap Heap Scan→Sort。仅对应此查询、此数据规模和实验条件，不是全系统响应时间或通用加速比例。"
+  },
+  {
+    "page": 9,
+    "title": "工程验证",
+    "note": "最新UI基线7ff809d，2026-11-08 26项前端测试通过，使用合成HTTP夹具。TypeScript/生产构建通过；实际Edge在1440×1000及390×844检查7页，页面级横溢和脚本报错0，导航焦点约束/Escape/恢复通过。95项后端测试、索引/认证接口/恢复实验来自2026-10-26。备份恢复独立临时库核对189608行、日期、SST总和5014662.7687。新界面检查并非新一次全栈验收。来源docs/evidence/ui-refinement.json、docs/verification.md、docs/evidence/backup-restore.json。"
+  },
+  {
+    "page": 10,
+    "title": "交付与边界",
+    "note": "已交付本地应用、数据库迁移与SQL、真实资料导入、安全问数、分析运行记录、课程报告与证据。本次重构HTML/PPT/PDF文档不改变系统实现和实验记录。局限：2023—2025历史资料，本地单API进程，预测证据仅单格心，海域分区为教学用途。增量更新、独立任务队列、更多格心外部验证属于尚未实现方向。来源README.md、docs/traceability.md、docs/verification.md。"
+  }
+]

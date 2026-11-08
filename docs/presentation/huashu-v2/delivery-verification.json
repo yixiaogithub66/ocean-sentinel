@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-08",
+  "pages": [
+    {
+      "page": 1,
+      "editable_text_shapes": 11,
+      "all_source_text_preserved": true,
+      "notes": true,
+      "visible_slide_xml_unchanged": true
+    },
+    {
+      "page": 2,
+      "editable_text_shapes": 9,
+      "all_source_text_preserved": true,
+      "notes": true,
+      "visible_slide_xml_unchanged": true
+    },
+    {
+      "page": 3,
+      "editable_text_shapes": 28,
+      "all_source_text_preserved": true,
+      "notes": true,
+      "visible_slide_xml_unchanged": true
+    },
+    {
+      "page": 4,
+      "editable_text_shapes": 46,
+      "all_source_text_preserved": true,
+      "notes": true,
+      "visible_slide_xml_unchanged": true
+    },
+    {
+      "page": 5,
+      "editable_text_shapes": 20,
+      "all_source_text_preserved": true,
+      "notes": true,
+      "visible_slide_xml_unchanged": true
+    },
+    {
+      "page": 6,
+      "editable_text_shapes": 27,
+      "all_source_text_preserved": true,
+      "notes": true,
+      "visible_slide_xml_unchanged": true
+    },
+    {
+      "page": 7,
+      "editable_text_shapes": 15,
+      "all_source_text_preserved": true,
+      "notes": true,
+      "visible_slide_xml_unchanged": true
+    },
+    {
+      "page": 8,
+      "editable_text_shapes": 14,
+      "all_source_text_preserved": true,
+      "notes": true,
+      "visible_slide_xml_unchanged": true
+    },
+    {
+      "page": 9,
+      "editable_text_shapes": 11,
+      "all_source_text_preserved": true,
+      "notes": true,
+      "visible_slide_xml_unchanged": true
+    },
+    {
+      "page": 10,
+      "editable_text_shapes": 10,
+      "all_source_text_preserved": true,
+      "notes": true,
+      "visible_slide_xml_unchanged": true
+    }
+  ],
+  "slide_count": 10,
+  "aspect_ratio": 1.777777778,
+  "embedded_font_parts": 4,
+  "visual_audit": "PowerPoint actual rendering; pages 01–09 OK first pass; page 10 grouping fixed in audited HTML and incremental rendering verified OK",
+  "editable_scope": "Titles, body, metrics, ER and architecture nodes/lines. Real UI, scientific map/curve and official logos remain images.",
+  "artifacts": {
+    "海温智测-视觉重构版.html": {
+      "bytes": 3131811,
+      "sha256": "b108d599c420363730f827e1ba95a1f2b97bf6603b07c89b6b689524990fe949",
+      "normalization": "UTF8 LF"
+    },
+    "海温智测-视觉重构版.pptx": {
+      "bytes": 918307,
+      "sha256": "aacf304b60b8b93be0bcda84c79799ac338d15960ef93a574d57b42dd326e0ee",
+      "normalization": "bytes"
+    },
+    "海温智测-视觉重构版.pdf": {
+      "bytes": 514702,
+      "sha256": "ffd92245d9dbf53a5e699ea48fdad5ebd8bb50c224684823774220728a481785",
+      "normalization": "bytes"
+    }
+  }
+}
