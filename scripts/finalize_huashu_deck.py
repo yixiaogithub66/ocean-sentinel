@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 import json
+import argparse
 import re
 import zipfile
 from pathlib import Path
@@ -14,7 +15,7 @@ DIR=ROOT/'docs/presentation'
 PPT=DIR/'海温智测-视觉重构版.pptx'
 SOURCE=ROOT/'.local/deck-redesign/海温智测-视觉重构版.audited.html'
 
-def main():
+def main(revision_date='2026-11-08',audit_note=None):
     nodes=html.fromstring(SOURCE.read_text(encoding='utf-8')).xpath('//section')
     notes=json.loads((DIR/'huashu-v2/notes.json').read_text(encoding='utf-8'))
     deck=Presentation(PPT);before=slide_hashes(PPT)
@@ -31,8 +32,8 @@ def main():
         assert not missing,(i,missing)
         pages.append({'page':i,'editable_text_shapes':len(texts),'all_source_text_preserved':True,'notes':True,'visible_slide_xml_unchanged':True})
     with zipfile.ZipFile(PPT) as z: fonts=sum(k.startswith('ppt/fonts/') for k in z.namelist())
-    report={'date':'2026-11-08','pages':pages,'slide_count':10,'aspect_ratio':round(deck.slide_width/deck.slide_height,9),'embedded_font_parts':fonts,
-            'visual_audit':'PowerPoint actual rendering; pages 01–09 OK first pass; page 10 grouping fixed in audited HTML and incremental rendering verified OK',
+    report={'date':revision_date,'pages':pages,'slide_count':10,'aspect_ratio':round(deck.slide_width/deck.slide_height,9),'embedded_font_parts':fonts,
+            'visual_audit':audit_note or 'PowerPoint actual rendering; pages 01–09 OK first pass; page 10 grouping fixed in audited HTML and incremental rendering verified OK',
             'editable_scope':'Titles, body, metrics, ER and architecture nodes/lines. Real UI, scientific map/curve and official logos remain images.',
             'artifacts':{}}
     for name in ['海温智测-视觉重构版.html','海温智测-视觉重构版.pptx','海温智测-视觉重构版.pdf']:
@@ -41,4 +42,9 @@ def main():
     (DIR/'huashu-v2/delivery-verification.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps({'slides':10,'editable_text_shapes':sum(p['editable_text_shapes'] for p in pages),'embedded_fonts':fonts,'notes':10,'slide_xml':'unchanged'}))
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--revision-date',default='2026-11-08')
+    parser.add_argument('--audit-note')
+    args=parser.parse_args()
+    main(args.revision_date,args.audit_note)

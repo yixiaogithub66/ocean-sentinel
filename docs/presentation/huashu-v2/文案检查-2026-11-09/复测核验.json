@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-09",
+  "approved_reply": "按建议改",
+  "approved_changes": 8,
+  "applied_change_ids": [
+    "P02",
+    "P03",
+    "P01",
+    "P04",
+    "P05",
+    "P06",
+    "P07",
+    "P08"
+  ],
+  "all_other_visible_text_unchanged": true,
+  "all_shape_geometry_unchanged": true,
+  "all_nontext_slide_xml_unchanged": true,
+  "notes_unchanged": true,
+  "image_objects_unchanged": 20,
+  "native_text_boxes": 191,
+  "hanzi_before": 1174,
+  "hanzi_after": 1178,
+  "remaining_enumeration_hits": 7,
+  "remaining_hits_are_original_retained_items": true,
+  "remaining_actionable_hits": 0,
+  "structure_before": {
+    "句长CV": 0.781,
+    "节长CV": 0.498,
+    "小标题/千字": 8.518,
+    "两句同构/百段": 0.0,
+    "三句同构/百段": 0.0,
+    "mtld粗估": 457
+  },
+  "structure_after": {
+    "句长CV": 0.785,
+    "节长CV": 0.499,
+    "小标题/千字": 8.489,
+    "两句同构/百段": 0.0,
+    "三句同构/百段": 0.0,
+    "mtld粗估": 459
+  },
+  "visual_audit": {
+    "pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "result": "OK",
+    "renderer": "PowerPoint"
+  }
+}

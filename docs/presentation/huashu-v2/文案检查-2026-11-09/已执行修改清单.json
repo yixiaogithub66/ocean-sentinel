@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-09",
+  "authorization": "按建议改",
+  "scope": "Eight approved visible text edits only. HTML attributes, layout and notes are untouched.",
+  "source": "D:\\HuaweiMoveData\\Users\\yixiao\\Desktop\\数据库大作业\\.local\\deck-redesign\\海温智测-视觉重构版.audited.html",
+  "before_sha256": "190948df50ee27ee1059bbd7df3f20d0b0046fa953273f035ea7c2356910d07b",
+  "after_sha256": "f90f5c1d437e04e26fdd5c19a041ef8fec7b71fb48936654a9114de99aa6a404",
+  "changes": [
+    {
+      "id": "P01",
+      "rule": "5",
+      "page": 5,
+      "shape_id": 19,
+      "line": 233,
+      "before": "每批次保存时间范围、来源URL、获取时间与SHA-256，资料与运行可分别追溯。",
+      "suggested": "每批次保存时间范围与来源URL，并保存获取时间和SHA-256，资料与运行可分别追溯。",
+      "status": "已按用户授权应用",
+      "reason": "普通解释句中四个追溯字段同受“保存”统领；可分成两组句法而不删字段。",
+      "authorized_reply": "按建议改"
+    },
+    {
+      "id": "P02",
+      "rule": "F/分号",
+      "page": 3,
+      "shape_id": 49,
+      "line": 112,
+      "before": "依据：architecture.md、api-contract.md、database-design.md；数据库表、视图与触发器见Alembic迁移。",
+      "suggested": "依据：architecture.md、api-contract.md、database-design.md。数据库表、视图与触发器见Alembic迁移。",
+      "status": "已按用户授权应用",
+      "reason": "依据文件与具体查证对象可分成两句；来源名称不变。",
+      "authorized_reply": "按建议改"
+    },
+    {
+      "id": "P03",
+      "rule": "F/分号",
+      "page": 4,
+      "shape_id": 40,
+      "line": 120,
+      "before": "连线表示主要外键；1:N / N:1为最大基数，*表示该外键可空。",
+      "suggested": "连线表示主要外键。1:N / N:1为最大基数，*表示该外键可空。",
+      "status": "已按用户授权应用",
+      "reason": "连线含义与基数/可空标记分别成句，技术含义不变。",
+      "authorized_reply": "按建议改"
+    },
+    {
+      "id": "P04",
+      "rule": "F/分号",
+      "page": 6,
+      "shape_id": 34,
+      "line": 314,
+      "before": "回测：2026-10-26 资料截至2025-12-31 目标日2026-01-01—03 ｜ science.json；既有运行3",
+      "suggested": "回测：2026-10-26 资料截至2025-12-31 目标日2026-01-01—03 ｜ science.json。既有运行3",
+      "status": "已按用户授权应用",
+      "reason": "来源文件与运行标识仍在同一图注中，各自名称可独立识别；日期与运行号保留。",
+      "authorized_reply": "按建议改"
+    },
+    {
+      "id": "P05",
+      "rule": "F/分号",
+      "page": 7,
+      "shape_id": 15,
+      "line": 326,
+      "before": "2026-11-08手动SQL；历史模型联调记录为2026-10-26。",
+      "suggested": "2026-11-08手动SQL。历史模型联调记录为2026-10-26。",
+      "status": "已按用户授权应用",
+      "reason": "手动SQL与历史模型联调两条记录分句，日期和验证方式均保留。",
+      "authorized_reply": "按建议改"
+    },
+    {
+      "id": "P06",
+      "rule": "F/分号",
+      "page": 9,
+      "shape_id": 11,
+      "line": 402,
+      "before": "合成HTTP夹具；类型检查与生产构建通过。",
+      "suggested": "合成HTTP夹具。类型检查与生产构建通过。",
+      "status": "已按用户授权应用",
+      "reason": "夹具性质与类型/构建结果可分句，不能改成外部服务实测。",
+      "authorized_reply": "按建议改"
+    },
+    {
+      "id": "P07",
+      "rule": "F/分号",
+      "page": 9,
+      "shape_id": 14,
+      "line": 408,
+      "before": "1440px / 390px无页面横溢和脚本错误；\n导航焦点、Escape关闭与焦点恢复通过。",
+      "suggested": "1440px / 390px无页面横溢和脚本错误。\n导航焦点、Escape关闭与焦点恢复通过。",
+      "status": "已按用户授权应用",
+      "reason": "布局/脚本与导航焦点两组检查可分句，视口宽度及全部检查项保留。",
+      "authorized_reply": "按建议改"
+    },
+    {
+      "id": "P08",
+      "rule": "F/分号",
+      "page": 10,
+      "shape_id": 12,
+      "line": 435,
+      "before": "当前为历史资料、单机单API进程；\n预测回测证据限于一个示范格心。",
+      "suggested": "当前为历史资料、单机单API进程。\n预测回测证据限于一个示范格心。",
+      "status": "已按用户授权应用",
+      "reason": "运行条件和预测证据范围是独立限制，保留当前、限于、一个等限定。",
+      "authorized_reply": "按建议改"
+    }
+  ]
+}

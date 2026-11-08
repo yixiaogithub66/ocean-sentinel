@@ -70,7 +70,7 @@ def build_structure_pages(d: Any) -> list[dict[str, str]]:
     b += d.r(650, 805, 278, 57, white)
     b += d.pic(logos / "deepseek.svg", 662, 811, 254, 46)
     b += d.t(654, 869, 512, "自然语言问题 → 候选SQL", 30, pale)
-    b += d.foot("依据：architecture.md、api-contract.md、database-design.md；数据库表、视图与触发器见Alembic迁移。", True)
+    b += d.foot("依据：architecture.md、api-contract.md、database-design.md。数据库表、视图与触发器见Alembic迁移。", True)
     pages.append({
         "title": "应用负责处理，数据库保存事实",
         "body": b,
@@ -91,7 +91,7 @@ def build_structure_pages(d: Any) -> list[dict[str, str]]:
     # and an explicitly separate identity/audit strip. All labels are editable.
     b = d.mark()
     b += d.t(88, 133, 1744, "十二张表，围绕观测事实展开。", 78, ink, 700, 1.25)
-    b += d.t(91, 244, 1735, "连线表示主要外键；1:N / N:1为最大基数，*表示该外键可空。", 26, muted)
+    b += d.t(91, 244, 1735, "连线表示主要外键。1:N / N:1为最大基数，*表示该外键可空。", 26, muted)
     b += d.r(700, 328, 520, 292, "#e4edff")
     b += d.r(55, 678, 766, 155, "#edf6f4")
     b += d.r(1024, 678, 834, 155, "#eef3fb")
@@ -194,7 +194,7 @@ def build_structure_pages(d: Any) -> list[dict[str, str]]:
     b += d.r(544, 578, 825, 34, teal)
     b += d.r(1369, 578, 463, 34, "#c9d6e0")
     b += d.t(544, 632, 1288, "270行跳过 = 173条有效重复 + 97行缺温，并非270条重复。", 28, muted)
-    b += d.t(90, 692, 1738, "每批次保存时间范围、来源URL、获取时间与SHA-256，资料与运行可分别追溯。", 30, ink, 500)
+    b += d.t(90, 692, 1738, "每批次保存时间范围与来源URL，并保存获取时间和SHA-256，资料与运行可分别追溯。", 30, ink, 500)
 
     b += d.r(505, 812, 120, 2, "#92a9bf")
     b += d.t(565, 768, 58, "→", 36, muted, 400, 1)

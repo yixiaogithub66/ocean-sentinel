@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-08",
+  "date": "2026-11-09",
   "pages": [
     {
       "page": 1,
@@ -75,22 +75,22 @@
   "slide_count": 10,
   "aspect_ratio": 1.777777778,
   "embedded_font_parts": 4,
-  "visual_audit": "PowerPoint actual rendering; pages 01–09 OK first pass; page 10 grouping fixed in audited HTML and incremental rendering verified OK",
+  "visual_audit": "Approved copy cleanup: exactly eight text boxes changed; all ten pages compared against actual PowerPoint rendering and passed; original geometry and notes retained.",
   "editable_scope": "Titles, body, metrics, ER and architecture nodes/lines. Real UI, scientific map/curve and official logos remain images.",
   "artifacts": {
     "海温智测-视觉重构版.html": {
-      "bytes": 3131811,
-      "sha256": "b108d599c420363730f827e1ba95a1f2b97bf6603b07c89b6b689524990fe949",
+      "bytes": 3131823,
+      "sha256": "5eb76383c6ca52db92c5c72690f8a3a99c6dd9a4cdd8ed1317960e46d07c51f7",
       "normalization": "UTF8 LF"
     },
     "海温智测-视觉重构版.pptx": {
-      "bytes": 918307,
-      "sha256": "aacf304b60b8b93be0bcda84c79799ac338d15960ef93a574d57b42dd326e0ee",
+      "bytes": 918310,
+      "sha256": "b62cd9595d313b438c66081af10c27172a275ae975093e6fbcc1b2a8b86c6e66",
       "normalization": "bytes"
     },
     "海温智测-视觉重构版.pdf": {
-      "bytes": 514702,
-      "sha256": "ffd92245d9dbf53a5e699ea48fdad5ebd8bb50c224684823774220728a481785",
+      "bytes": 514414,
+      "sha256": "163fa1be8bb3b1c94438399828267bd4fcdf74053cba41f41d793d2f57de2ba1",
       "normalization": "bytes"
     }
   }
