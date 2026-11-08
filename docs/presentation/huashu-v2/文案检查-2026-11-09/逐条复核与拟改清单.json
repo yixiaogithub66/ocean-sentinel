@@ -1,0 +1,458 @@
+{
+  "scope": "Visible native PPT text only; no document content changed. Raw counts preserved, normal list/metadata uses retained with explicit reasons.",
+  "raw_detection": {
+    "meta": {
+      "篇数": 1,
+      "万汉字": 0.12,
+      "段数": 186,
+      "小标题数": 10
+    },
+    "density": {
+      "翻案腔": 0.0,
+      "提示语冒号": 0.0,
+      "起手式": 0.0,
+      "当…时从句": 0.0,
+      "前置话题壳": 0.0,
+      "句首连接词": 0.0,
+      "顿号并列≥3": 6.814,
+      "过长前置定语": 0.0,
+      "拟人化喻体": 0.0,
+      "概括替代(已否决)": 0.0,
+      "序数词小标题(已否决)": 0.0,
+      "「这意味着」复述(已否决)": 0.0,
+      "空转句引列表(已否决)": 0.0
+    },
+    "char_density": {
+      "破折号": 0.0,
+      "分号": 5.963,
+      "引号": 0.0
+    },
+    "hits": {
+      "翻案腔": [],
+      "提示语冒号": [],
+      "起手式": [],
+      "当…时从句": [],
+      "前置话题壳": [],
+      "句首连接词": [],
+      "顿号并列≥3": [
+        {
+          "file": "原始可见文案.md",
+          "line": 10,
+          "excerpt": "海表温度监测、异常分析、统计预测"
+        },
+        {
+          "file": "原始可见文案.md",
+          "line": 49,
+          "excerpt": "026-11-08 ｜ 总览、观测、异常"
+        },
+        {
+          "file": "原始可见文案.md",
+          "line": 49,
+          "excerpt": "预测、问数、数据管理"
+        },
+        {
+          "file": "原始可见文案.md",
+          "line": 209,
+          "excerpt": "base-design.md、models.py、Alembic"
+        },
+        {
+          "file": "原始可见文案.md",
+          "line": 233,
+          "excerpt": "每批次保存时间范围、来源URL、获取时间与SHA-256"
+        },
+        {
+          "file": "原始可见文案.md",
+          "line": 430,
+          "excerpt": "本地应用、迁移与SQL、真实资料导入"
+        },
+        {
+          "file": "原始可见文案.md",
+          "line": 431,
+          "excerpt": "安全问数、分析记录、课程报告与验证证据"
+        },
+        {
+          "file": "原始可见文案.md",
+          "line": 438,
+          "excerpt": "定期增量更新、独立任务队列、更多格心外部验证"
+        }
+      ],
+      "过长前置定语": [],
+      "拟人化喻体": [],
+      "概括替代(已否决)": [],
+      "序数词小标题(已否决)": [],
+      "「这意味着」复述(已否决)": [],
+      "空转句引列表(已否决)": []
+    },
+    "syn_hits": [],
+    "structure": {
+      "句长CV": 0.781,
+      "节长CV": 0.498,
+      "小标题/千字": 8.518,
+      "两句同构/百段": 0.0,
+      "三句同构/百段": 0.0,
+      "mtld粗估": 457
+    }
+  },
+  "counts": {
+    "enumeration": {
+      "raw": 8,
+      "effective": 1,
+      "proposed": 1,
+      "retained": 7,
+      "literal_false_positive": 0,
+      "native_boxes": 6
+    },
+    "semicolon": {
+      "raw": 7,
+      "effective": 7,
+      "proposed": 7,
+      "retained": 0
+    },
+    "distinct_proposed_boxes": 8
+  },
+  "items": [
+    {
+      "id": "B5-01",
+      "rule": "5",
+      "raw_hit": {
+        "file": "原始可见文案.md",
+        "line": 10,
+        "excerpt": "海表温度监测、异常分析、统计预测"
+      },
+      "page": 1,
+      "shape_id": 37,
+      "full_text": "海表温度监测、异常分析、统计预测\n与自然语言SQL查询系统",
+      "effective": false,
+      "disposition": "保留",
+      "reason": "封面名称式副标题，列全四项产品能力；改成叙述句会改变标题体裁。"
+    },
+    {
+      "id": "B5-02",
+      "rule": "5",
+      "raw_hit": {
+        "file": "原始可见文案.md",
+        "line": 49,
+        "excerpt": "026-11-08 ｜ 总览、观测、异常"
+      },
+      "page": 2,
+      "shape_id": 14,
+      "full_text": "真实系统界面：2026-11-08 ｜ 总览、观测、异常、预测、问数、数据管理、系统管理",
+      "effective": false,
+      "disposition": "保留",
+      "reason": "七个页面的准确名称索引，便于与导航核对；两次命中属于同一文本框。"
+    },
+    {
+      "id": "B5-03",
+      "rule": "5",
+      "raw_hit": {
+        "file": "原始可见文案.md",
+        "line": 49,
+        "excerpt": "预测、问数、数据管理"
+      },
+      "page": 2,
+      "shape_id": 14,
+      "full_text": "真实系统界面：2026-11-08 ｜ 总览、观测、异常、预测、问数、数据管理、系统管理",
+      "effective": false,
+      "disposition": "保留",
+      "reason": "七个页面的准确名称索引，便于与导航核对；两次命中属于同一文本框。"
+    },
+    {
+      "id": "B5-04",
+      "rule": "5",
+      "raw_hit": {
+        "file": "原始可见文案.md",
+        "line": 209,
+        "excerpt": "base-design.md、models.py、Alembic"
+      },
+      "page": 4,
+      "shape_id": 83,
+      "full_text": "依据：database-design.md、models.py、Alembic。省略alerts/forecasts的格心外键、规则创建人与预警确认人等辅助关联。",
+      "effective": false,
+      "disposition": "保留",
+      "reason": "三个独立依据载体组成来源清单，保留文件名用于追溯。"
+    },
+    {
+      "id": "B5-05",
+      "rule": "5",
+      "raw_hit": {
+        "file": "原始可见文案.md",
+        "line": 233,
+        "excerpt": "每批次保存时间范围、来源URL、获取时间与SHA-256"
+      },
+      "page": 5,
+      "shape_id": 19,
+      "full_text": "每批次保存时间范围、来源URL、获取时间与SHA-256，资料与运行可分别追溯。",
+      "effective": true,
+      "disposition": "拟改",
+      "reason": "普通解释句中四个追溯字段同受“保存”统领；可分成两组句法而不删字段。"
+    },
+    {
+      "id": "B5-06",
+      "rule": "5",
+      "raw_hit": {
+        "file": "原始可见文案.md",
+        "line": 430,
+        "excerpt": "本地应用、迁移与SQL、真实资料导入"
+      },
+      "page": 10,
+      "shape_id": 10,
+      "full_text": "本地应用、迁移与SQL、真实资料导入、\n安全问数、分析记录、课程报告与验证证据。",
+      "effective": false,
+      "disposition": "保留",
+      "reason": "“已完成”下的交付物清单，不概括或改变清单体裁。"
+    },
+    {
+      "id": "B5-07",
+      "rule": "5",
+      "raw_hit": {
+        "file": "原始可见文案.md",
+        "line": 431,
+        "excerpt": "安全问数、分析记录、课程报告与验证证据"
+      },
+      "page": 10,
+      "shape_id": 10,
+      "full_text": "本地应用、迁移与SQL、真实资料导入、\n安全问数、分析记录、课程报告与验证证据。",
+      "effective": false,
+      "disposition": "保留",
+      "reason": "与上一行同一交付清单，安全问数、分析记录、课程报告与验证证据是不同项目。"
+    },
+    {
+      "id": "B5-08",
+      "rule": "5",
+      "raw_hit": {
+        "file": "原始可见文案.md",
+        "line": 438,
+        "excerpt": "定期增量更新、独立任务队列、更多格心外部验证"
+      },
+      "page": 10,
+      "shape_id": 13,
+      "full_text": "尚未实现：定期增量更新、独立任务队列、更多格心外部验证。 ｜ 数据库系统原理课程设计",
+      "effective": false,
+      "disposition": "保留",
+      "reason": "“尚未实现”下的后续事项清单，准确披露三个不同开发方向。"
+    },
+    {
+      "id": "F-semicolon-01",
+      "rule": "F/分号",
+      "raw_hit": {
+        "line": 112,
+        "column": 54,
+        "excerpt": "；"
+      },
+      "page": 3,
+      "shape_id": 49,
+      "full_text": "依据：architecture.md、api-contract.md、database-design.md；数据库表、视图与触发器见Alembic迁移。",
+      "effective": true,
+      "disposition": "拟改",
+      "reason": "依据文件与具体查证对象可分成两句；来源名称不变。"
+    },
+    {
+      "id": "F-semicolon-02",
+      "rule": "F/分号",
+      "raw_hit": {
+        "line": 120,
+        "column": 9,
+        "excerpt": "；"
+      },
+      "page": 4,
+      "shape_id": 40,
+      "full_text": "连线表示主要外键；1:N / N:1为最大基数，*表示该外键可空。",
+      "effective": true,
+      "disposition": "拟改",
+      "reason": "连线含义与基数/可空标记分别成句，技术含义不变。"
+    },
+    {
+      "id": "F-semicolon-03",
+      "rule": "F/分号",
+      "raw_hit": {
+        "line": 314,
+        "column": 61,
+        "excerpt": "；"
+      },
+      "page": 6,
+      "shape_id": 34,
+      "full_text": "回测：2026-10-26 资料截至2025-12-31 目标日2026-01-01—03 ｜ science.json；既有运行3",
+      "effective": true,
+      "disposition": "拟改",
+      "reason": "来源文件与运行标识仍在同一图注中，各自名称可独立识别；日期与运行号保留。"
+    },
+    {
+      "id": "F-semicolon-04",
+      "rule": "F/分号",
+      "raw_hit": {
+        "line": 326,
+        "column": 16,
+        "excerpt": "；"
+      },
+      "page": 7,
+      "shape_id": 15,
+      "full_text": "2026-11-08手动SQL；历史模型联调记录为2026-10-26。",
+      "effective": true,
+      "disposition": "拟改",
+      "reason": "手动SQL与历史模型联调两条记录分句，日期和验证方式均保留。"
+    },
+    {
+      "id": "F-semicolon-05",
+      "rule": "F/分号",
+      "raw_hit": {
+        "line": 402,
+        "column": 9,
+        "excerpt": "；"
+      },
+      "page": 9,
+      "shape_id": 11,
+      "full_text": "合成HTTP夹具；类型检查与生产构建通过。",
+      "effective": true,
+      "disposition": "拟改",
+      "reason": "夹具性质与类型/构建结果可分句，不能改成外部服务实测。"
+    },
+    {
+      "id": "F-semicolon-06",
+      "rule": "F/分号",
+      "raw_hit": {
+        "line": 408,
+        "column": 25,
+        "excerpt": "；"
+      },
+      "page": 9,
+      "shape_id": 14,
+      "full_text": "1440px / 390px无页面横溢和脚本错误；\n导航焦点、Escape关闭与焦点恢复通过。",
+      "effective": true,
+      "disposition": "拟改",
+      "reason": "布局/脚本与导航焦点两组检查可分句，视口宽度及全部检查项保留。"
+    },
+    {
+      "id": "F-semicolon-07",
+      "rule": "F/分号",
+      "raw_hit": {
+        "line": 435,
+        "column": 17,
+        "excerpt": "；"
+      },
+      "page": 10,
+      "shape_id": 12,
+      "full_text": "当前为历史资料、单机单API进程；\n预测回测证据限于一个示范格心。",
+      "effective": true,
+      "disposition": "拟改",
+      "reason": "运行条件和预测证据范围是独立限制，保留当前、限于、一个等限定。"
+    }
+  ],
+  "proposed_changes": [
+    {
+      "id": "P01",
+      "rule": "5",
+      "page": 5,
+      "shape_id": 19,
+      "line": 233,
+      "before": "每批次保存时间范围、来源URL、获取时间与SHA-256，资料与运行可分别追溯。",
+      "suggested": "每批次保存时间范围与来源URL，并保存获取时间和SHA-256，资料与运行可分别追溯。",
+      "status": "建议示意，尚未改稿",
+      "reason": "普通解释句中四个追溯字段同受“保存”统领；可分成两组句法而不删字段。"
+    },
+    {
+      "id": "P02",
+      "rule": "F/分号",
+      "page": 3,
+      "shape_id": 49,
+      "line": 112,
+      "before": "依据：architecture.md、api-contract.md、database-design.md；数据库表、视图与触发器见Alembic迁移。",
+      "suggested": "依据：architecture.md、api-contract.md、database-design.md。数据库表、视图与触发器见Alembic迁移。",
+      "status": "建议示意，尚未改稿",
+      "reason": "依据文件与具体查证对象可分成两句；来源名称不变。"
+    },
+    {
+      "id": "P03",
+      "rule": "F/分号",
+      "page": 4,
+      "shape_id": 40,
+      "line": 120,
+      "before": "连线表示主要外键；1:N / N:1为最大基数，*表示该外键可空。",
+      "suggested": "连线表示主要外键。1:N / N:1为最大基数，*表示该外键可空。",
+      "status": "建议示意，尚未改稿",
+      "reason": "连线含义与基数/可空标记分别成句，技术含义不变。"
+    },
+    {
+      "id": "P04",
+      "rule": "F/分号",
+      "page": 6,
+      "shape_id": 34,
+      "line": 314,
+      "before": "回测：2026-10-26 资料截至2025-12-31 目标日2026-01-01—03 ｜ science.json；既有运行3",
+      "suggested": "回测：2026-10-26 资料截至2025-12-31 目标日2026-01-01—03 ｜ science.json。既有运行3",
+      "status": "建议示意，尚未改稿",
+      "reason": "来源文件与运行标识仍在同一图注中，各自名称可独立识别；日期与运行号保留。"
+    },
+    {
+      "id": "P05",
+      "rule": "F/分号",
+      "page": 7,
+      "shape_id": 15,
+      "line": 326,
+      "before": "2026-11-08手动SQL；历史模型联调记录为2026-10-26。",
+      "suggested": "2026-11-08手动SQL。历史模型联调记录为2026-10-26。",
+      "status": "建议示意，尚未改稿",
+      "reason": "手动SQL与历史模型联调两条记录分句，日期和验证方式均保留。"
+    },
+    {
+      "id": "P06",
+      "rule": "F/分号",
+      "page": 9,
+      "shape_id": 11,
+      "line": 402,
+      "before": "合成HTTP夹具；类型检查与生产构建通过。",
+      "suggested": "合成HTTP夹具。类型检查与生产构建通过。",
+      "status": "建议示意，尚未改稿",
+      "reason": "夹具性质与类型/构建结果可分句，不能改成外部服务实测。"
+    },
+    {
+      "id": "P07",
+      "rule": "F/分号",
+      "page": 9,
+      "shape_id": 14,
+      "line": 408,
+      "before": "1440px / 390px无页面横溢和脚本错误；\n导航焦点、Escape关闭与焦点恢复通过。",
+      "suggested": "1440px / 390px无页面横溢和脚本错误。\n导航焦点、Escape关闭与焦点恢复通过。",
+      "status": "建议示意，尚未改稿",
+      "reason": "布局/脚本与导航焦点两组检查可分句，视口宽度及全部检查项保留。"
+    },
+    {
+      "id": "P08",
+      "rule": "F/分号",
+      "page": 10,
+      "shape_id": 12,
+      "line": 435,
+      "before": "当前为历史资料、单机单API进程；\n预测回测证据限于一个示范格心。",
+      "suggested": "当前为历史资料、单机单API进程。\n预测回测证据限于一个示范格心。",
+      "status": "建议示意，尚未改稿",
+      "reason": "运行条件和预测证据范围是独立限制，保留当前、限于、一个等限定。"
+    }
+  ],
+  "protected_manual_checks": [
+    {
+      "page": 8,
+      "kind": "SQL",
+      "text": "ORDER BY observed_on;",
+      "decision": "保留ASCII SQL终止符，不计入中文分号。"
+    },
+    {
+      "page": 1,
+      "text": "最新资料日，不是实时测量",
+      "decision": "保留真实资料时效边界；不是虚设误解的翻案句。"
+    },
+    {
+      "page": 5,
+      "text": "270行跳过 = 173条有效重复 + 97行缺温，并非270条重复。",
+      "decision": "保留必要的统计分类解释。"
+    },
+    {
+      "page": 8,
+      "text": "索引设计，用执行计划说话。",
+      "decision": "标题隐喻不在本轮自动改写范围；不由模型判断贴切度。"
+    }
+  ],
+  "source_unchanged": {
+    "海温智测-视觉重构版.pptx": true,
+    "海温智测-视觉重构版.html": true,
+    "海温智测-视觉重构版.pdf": true
+  }
+}
