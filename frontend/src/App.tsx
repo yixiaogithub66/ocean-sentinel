@@ -2,12 +2,14 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
 } from "react";
 import {
   NavLink,
+  Link,
   Navigate,
   Outlet,
   Route,
@@ -24,13 +26,13 @@ import {
   Gauge,
   Layers3,
   LogOut,
-  Menu,
   RefreshCw,
   ShieldCheck,
   TrendingUp,
   UserRound,
   Waves,
-} from "lucide-react";
+  X,
+} from "./icons";
 import { api, getToken, post, setToken } from "./api";
 import type { User } from "./types";
 import { ErrorNotice, Field, Loading, Tag } from "./components";
@@ -158,9 +160,16 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
               />
             </Field>
             {error != null && <ErrorNotice error={error} />}
-            <button className="button primary login-submit" disabled={pending}>
+            <button
+              className="button primary login-submit"
+              disabled={pending}
+              aria-busy={pending}
+            >
               {pending ? (
-                <RefreshCw size={18} className="spin" aria-hidden="true" />
+                <>
+                  正在验证账户…
+                  <ShieldCheck size={18} aria-hidden="true" />
+                </>
               ) : (
                 <>
                   进入工作空间
@@ -216,6 +225,12 @@ const navigation = [
 function Shell() {
   const { user, isAdmin, canAnalyze, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileViewport, setMobileViewport] = useState(
+    () => window.matchMedia("(max-width: 800px)").matches,
+  );
+  const [refreshing, setRefreshing] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
   const client = useQueryClient();
   const location = useLocation();
   const health = useQuery({
@@ -228,12 +243,118 @@ function Shell() {
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 800px)");
+    const change = () => {
+      setMobileViewport(media.matches);
+      if (!media.matches) setMobileOpen(false);
+    };
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const node = sidebarRef.current;
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    node?.querySelector<HTMLButtonElement>(".mobile-nav-close")?.focus();
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+      if (event.key !== "Tab") return;
+      const targets = [
+        ...(node?.querySelectorAll<HTMLElement>(
+          'a[href],button:not(:disabled),[tabindex="0"]',
+        ) ?? []),
+      ].filter((target) => target.getClientRects().length > 0);
+      const first = targets[0];
+      const last = targets.at(-1);
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.body.style.overflow = oldOverflow;
+      document.removeEventListener("keydown", handleKey);
+      menuRef.current?.focus();
+    };
+  }, [mobileOpen]);
+  useEffect(() => {
+    const title =
+      current?.label ??
+      (location.pathname === "/admin" ? "系统管理" : "页面未找到");
+    document.title = `${title} · 海温智测`;
+  }, [current?.label, location.pathname]);
+  useEffect(() => {
+    const content = document.getElementById("main-content");
+    if (!content) return;
+    const observed = new Set<HTMLElement>();
+    const measure = (node: HTMLElement) => {
+      const scrollable = node.scrollWidth > node.clientWidth + 1;
+      node.dataset.scrollable = String(scrollable);
+      node.tabIndex = scrollable ? 0 : -1;
+      if (scrollable) {
+        node.setAttribute("role", "region");
+        node.setAttribute(
+          "aria-label",
+          `${node.querySelector("caption")?.textContent ?? "数据表格"}，可左右滚动查看`,
+        );
+      } else {
+        node.removeAttribute("role");
+        node.removeAttribute("aria-label");
+      }
+    };
+    const resize = new ResizeObserver((entries) => {
+      entries.forEach((entry) => measure(entry.target as HTMLElement));
+    });
+    const update = () => {
+      content.querySelectorAll<HTMLElement>(".table-wrap").forEach((node) => {
+        if (!observed.has(node)) {
+          observed.add(node);
+          resize.observe(node);
+        }
+        measure(node);
+      });
+      observed.forEach((node) => {
+        if (!node.isConnected) {
+          resize.unobserve(node);
+          observed.delete(node);
+        }
+      });
+    };
+    const changes = new MutationObserver(update);
+    changes.observe(content, { childList: true, subtree: true });
+    update();
+    return () => {
+      changes.disconnect();
+      resize.disconnect();
+    };
+  }, []);
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">
         跳到主要内容
       </a>
-      <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
+      <aside
+        className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}
+        ref={sidebarRef}
+        id="workspace-navigation"
+        inert={mobileViewport && !mobileOpen}
+        role={mobileOpen ? "dialog" : undefined}
+        aria-modal={mobileOpen ? true : undefined}
+        aria-label="工作空间导航"
+      >
+        <button
+          className="button icon ghost mobile-nav-close"
+          aria-label="关闭导航"
+          onClick={() => setMobileOpen(false)}
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
         <Logo />
         <div className="workspace-label">
           <span /> 本地研究工作空间
@@ -316,24 +437,31 @@ function Shell() {
       {mobileOpen && (
         <button
           className="sidebar-scrim"
-          aria-label="关闭导航"
+          aria-label="关闭导航遮罩"
+          tabIndex={-1}
           onClick={() => setMobileOpen(false)}
         />
       )}
-      <div className="workspace">
+      <div className="workspace" inert={mobileOpen}>
         <header className="topbar">
           <div className="breadcrumb">
             <button
               className="button icon secondary mobile-menu"
               aria-label="打开导航"
               aria-expanded={mobileOpen}
+              aria-controls="workspace-navigation"
+              ref={menuRef}
               onClick={() => setMobileOpen(!mobileOpen)}
             >
-              <Menu size={20} />
+              <span className="nav-toggle-line" aria-hidden="true" />
+              <span className="nav-toggle-line" aria-hidden="true" />
             </button>
             <span>工作空间</span>
             <ChevronRight size={14} aria-hidden="true" />
-            <strong>{current?.label ?? "系统管理"}</strong>
+            <strong>
+              {current?.label ??
+                (location.pathname === "/admin" ? "系统管理" : "页面未找到")}
+            </strong>
           </div>
           <div className="topbar-actions">
             <span
@@ -343,17 +471,27 @@ function Shell() {
               {health.isPending
                 ? "正在连接"
                 : health.isError
-                  ? "API 连接失败"
-                  : "本地 API 已连接"}
+                  ? "服务连接失败"
+                  : "服务已连接"}
             </span>
             <span className="topbar-divider" />
             <button
-              className="button icon ghost"
+              className="button ghost"
               aria-label="刷新当前数据"
               title="刷新数据"
-              onClick={() => void client.invalidateQueries()}
+              disabled={refreshing}
+              aria-busy={refreshing}
+              onClick={() => {
+                setRefreshing(true);
+                void client
+                  .invalidateQueries()
+                  .finally(() => setRefreshing(false));
+              }}
             >
               <RefreshCw size={17} />
+              <span className="refresh-label">
+                {refreshing ? "正在刷新" : "刷新数据"}
+              </span>
             </button>
             <div className="topbar-profile">
               <UserRound size={17} aria-hidden="true" />
@@ -361,7 +499,7 @@ function Shell() {
             </div>
           </div>
         </header>
-        <main id="main-content" className="main-content">
+        <main id="main-content" className="main-content" tabIndex={-1}>
           <Outlet />
         </main>
         <footer className="workspace-footer">
@@ -381,6 +519,19 @@ function AnalystBoundary({ children }: { children: ReactNode }) {
 function AdminBoundary({ children }: { children: ReactNode }) {
   const { isAdmin } = useAuth();
   return isAdmin ? children : <Navigate to="/" replace />;
+}
+function NotFoundPage() {
+  return (
+    <section className="not-found">
+      <span className="eyebrow">404 / OCEAN SENTINEL</span>
+      <h1>暂时找不到这个页面</h1>
+      <p>这个地址可能已变更。回到海域总览，继续查看真实海温资料。</p>
+      <Link to="/" className="button primary">
+        返回海域总览
+        <ArrowRight size={18} aria-hidden="true" />
+      </Link>
+    </section>
+  );
 }
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -454,7 +605,7 @@ export default function App() {
               </AdminBoundary>
             }
           />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </AuthContext.Provider>

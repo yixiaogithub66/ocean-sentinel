@@ -5,10 +5,9 @@ import {
   Clock3,
   FlaskConical,
   Play,
-  RefreshCw,
   Target,
   TrendingUp,
-} from "lucide-react";
+} from "../icons";
 import { api, post, queryString } from "../api";
 import { useAuth } from "../App";
 import type { ForecastData, Page, Point, SeriesRow } from "../types";
@@ -32,6 +31,17 @@ import {
   modelLabel,
   type ForecastMetrics,
 } from "../forecast";
+import "./analysis-refinement.css";
+
+interface ForecastSubmission {
+  run_id: number;
+  status: string;
+  error_message?: string | null;
+  pointId: string;
+}
+const isActiveRun = (status?: string) =>
+  status === "pending" || status === "running";
+
 export default function ForecastsPage() {
   const [pointId, setPointId] = useState("");
   const [search, setSearch] = useState("");
@@ -39,7 +49,7 @@ export default function ForecastsPage() {
   const [runId, setRunId] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [success, setSuccess] = useState("");
+  const [submission, setSubmission] = useState<ForecastSubmission | null>(null);
   const initialSelectionDone = useRef(false);
   const { canAnalyze } = useAuth();
   const client = useQueryClient();
@@ -73,6 +83,15 @@ export default function ForecastsPage() {
     queryFn: () =>
       api<ForecastData>(`/forecasts${queryString({ point_id: pointId })}`),
     enabled: Boolean(pointId),
+    refetchInterval: (current) => {
+      const runs = current.state.data?.runs ?? [];
+      const submitted = runs.find((item) => item.id === submission?.run_id);
+      return runs.some((item) => isActiveRun(item.status)) ||
+        (submission?.pointId === pointId &&
+          isActiveRun(submitted?.status ?? submission.status))
+        ? 3000
+        : false;
+    },
   });
   const series = useQuery({
     queryKey: ["series", Number(pointId)],
@@ -81,24 +100,50 @@ export default function ForecastsPage() {
     enabled: Boolean(pointId),
   });
   const run =
-    query.data?.runs.find((item) => item.id === runId) ??
-    query.data?.runs.find((item) => item.status === "completed") ??
-    query.data?.runs[0];
+    runId != null
+      ? query.data?.runs.find((item) => item.id === runId)
+      : (query.data?.runs.find((item) => item.status === "completed") ??
+        query.data?.runs[0]);
   const forecasts =
-    query.data?.items.filter((item) => item.run_id === run?.id) ?? [];
-  const metrics = run?.metrics as ForecastMetrics | undefined;
+    run?.status === "completed"
+      ? (query.data?.items.filter((item) => item.run_id === run.id) ?? [])
+      : [];
+  const metrics =
+    run?.status === "completed" ? (run.metrics as ForecastMetrics) : undefined;
   const split = metrics?.split;
+  const submittedRun = query.data?.runs.find(
+    (item) => item.id === submission?.run_id,
+  );
+  const submittedStatus =
+    submission?.pointId === pointId
+      ? (submittedRun?.status ?? submission.status)
+      : undefined;
+  const activeRun = query.data?.runs.find((item) => isActiveRun(item.status));
+  const backgroundPending = Boolean(activeRun || isActiveRun(submittedStatus));
+  const selectedPoint =
+    series.data?.point ??
+    points.data?.items.find((point) => String(point.id) === pointId);
+  const latestDate =
+    series.data?.items.reduce<string | null>(
+      (latest, item) =>
+        !latest || item.observed_on > latest ? item.observed_on : latest,
+      null,
+    ) ?? selectedPoint?.latest_date;
+  const selectedRunError = (
+    run as typeof run & { error_message?: string | null }
+  )?.error_message;
   async function runForecast() {
+    if (!pointId || running || backgroundPending || !canAnalyze) return;
     setRunning(true);
     setError(null);
-    setSuccess("");
+    setSubmission(null);
     try {
-      const result = await post<{ run_id: number; status: string }>(
+      const result = await post<Omit<ForecastSubmission, "pointId">>(
         "/forecasts/run",
         { point_id: Number(pointId), horizon: Number(horizon) },
       );
       setRunId(result.run_id);
-      setSuccess(`预测运行 #${result.run_id} 已完成。以下显示真实回测指标。`);
+      setSubmission({ ...result, pointId });
       await client.invalidateQueries({ queryKey: ["forecasts"] });
     } catch (e) {
       setError(e);
@@ -120,79 +165,178 @@ export default function ForecastsPage() {
           </span>
         }
       />
-      <Notice tone="warning">
-        预测以所选网格的最后资料日为起点，可能属于历史日期；至少需要最近连续 270
-        天数据。结果是统计外推，不是动力海洋预报。
-      </Notice>
-      <div className="forecast-controls panel">
-        <Field label="搜索网格">
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="名称或代码"
-          />
-        </Field>
-        <Field label="分析网格">
-          <select
-            value={pointId}
-            onChange={(e) => {
-              initialSelectionDone.current = true;
-              setPointId(e.target.value);
-              setRunId(null);
-              setError(null);
-              setSuccess("");
-            }}
-            aria-busy={points.isPending}
-          >
-            <option value="">选择网格</option>
-            {pointId &&
-              !points.data?.items.some(
-                (point) => String(point.id) === pointId,
-              ) && (
-                <option value={pointId}>
-                  {series.data?.point.name ??
-                    (defaultSelection?.pointId === pointId
-                      ? defaultSelection.pointName
-                      : `网格 #${pointId}`)}
+      <section className="panel analysis-forecast-setup" aria-label="预测设置">
+        <div className="analysis-setup-heading">
+          <h2>选择网格，检验未来海温走势</h2>
+          <p>以最后可用资料日为起点，生成所选步长的统计预测与时间回测结果。</p>
+        </div>
+        <div className="analysis-forecast-controls">
+          <Field label="搜索网格">
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="名称或代码"
+              disabled={running}
+            />
+          </Field>
+          <Field label="分析网格">
+            <select
+              value={pointId}
+              onChange={(e) => {
+                initialSelectionDone.current = true;
+                setPointId(e.target.value);
+                setRunId(null);
+                setError(null);
+                setSubmission(null);
+              }}
+              aria-busy={points.isPending}
+              disabled={running}
+            >
+              <option value="">选择网格</option>
+              {pointId &&
+                !points.data?.items.some(
+                  (point) => String(point.id) === pointId,
+                ) && (
+                  <option value={pointId}>
+                    {series.data?.point.name ??
+                      (defaultSelection?.pointId === pointId
+                        ? defaultSelection.pointName
+                        : `网格 #${pointId}`)}
+                  </option>
+                )}
+              {points.data?.items.map((point) => (
+                <option key={point.id} value={point.id}>
+                  {point.name}
                 </option>
-              )}
-            {points.data?.items.map((point) => (
-              <option key={point.id} value={point.id}>
-                {point.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="预测步长">
-          <select value={horizon} onChange={(e) => setHorizon(e.target.value)}>
-            <option value="1">未来 1 天</option>
-            <option value="2">未来 2 天</option>
-            <option value="3">未来 3 天</option>
-          </select>
-        </Field>
-        <button
-          className="button primary"
-          disabled={!canAnalyze || !pointId || running}
-          title={!canAnalyze ? "需要分析员或管理员权限" : undefined}
-          onClick={() => void runForecast()}
-        >
-          {running ? (
-            <RefreshCw size={17} className="spin" aria-hidden="true" />
-          ) : (
+              ))}
+            </select>
+          </Field>
+          <Field label="预测步长">
+            <select
+              value={horizon}
+              onChange={(e) => setHorizon(e.target.value)}
+              disabled={running}
+            >
+              <option value="1">资料日后 1 天</option>
+              <option value="2">资料日后 2 天</option>
+              <option value="3">资料日后 3 天</option>
+            </select>
+          </Field>
+          <button
+            className="button primary"
+            disabled={!canAnalyze || !pointId || running || backgroundPending}
+            title={!canAnalyze ? "需要分析员或管理员权限" : undefined}
+            onClick={() => void runForecast()}
+            aria-busy={running || backgroundPending}
+          >
             <Play size={17} aria-hidden="true" />
-          )}
-          {running ? "训练与回测中…" : "运行预测"}
-        </button>
-      </div>
+            {running
+              ? "请求处理中…"
+              : backgroundPending
+                ? "等待预测任务完成"
+                : "运行预测"}
+          </button>
+        </div>
+        <dl className="analysis-context" aria-label="当前预测上下文">
+          <div>
+            <dt>分析网格</dt>
+            <dd>
+              {selectedPoint?.name ??
+                (pointId
+                  ? defaultSelection?.pointId === pointId
+                    ? defaultSelection.pointName
+                    : `网格 #${pointId}`
+                  : "尚未选择")}
+            </dd>
+            <small>NOAA 网格分析位置</small>
+          </div>
+          <div>
+            <dt>最新资料日</dt>
+            <dd className="mono">{latestDate ?? "—"}</dd>
+            <small>
+              {pointId && series.isPending
+                ? "正在读取该网格资料"
+                : latestDate
+                  ? "预测起点取最后可用资料日"
+                  : "该网格尚无可用日期"}
+            </small>
+          </div>
+          <div>
+            <dt>运行状态</dt>
+            <dd>
+              {running ? (
+                "正在等待接口返回"
+              ) : activeRun ? (
+                <>
+                  <span className="mono">#{activeRun.id}</span>{" "}
+                  <Tag value={activeRun.status} />
+                </>
+              ) : submittedStatus ? (
+                <>
+                  <span className="mono">#{submission?.run_id}</span>{" "}
+                  <Tag value={submittedStatus} />
+                </>
+              ) : run ? (
+                <>
+                  <span className="mono">#{run.id}</span>{" "}
+                  <Tag value={run.status} />
+                </>
+              ) : (
+                "尚未运行"
+              )}
+            </dd>
+            <small>
+              {running || backgroundPending
+                ? "请等待任务状态更新"
+                : !canAnalyze
+                  ? "运行预测需要分析员或管理员权限"
+                  : "每次运行保留独立结果"}
+            </small>
+          </div>
+        </dl>
+      </section>
+      <Notice tone="warning">
+        预测日期可能属于历史时段；至少需要最近连续 270
+        天数据。结果为统计外推，请结合实际资料日期解读。
+      </Notice>
       {points.isError && (
         <ErrorNotice error={points.error} retry={points.refetch} />
       )}
       {error != null && <ErrorNotice error={error} />}
-      {success && <Notice tone="success">{success}</Notice>}
-      {running && (
-        <Notice>
-          正在进行按时间切分的训练、验证与逐期回测。计算结果会保存为独立运行记录，请等待真实结果返回。
+      {submittedStatus === "completed" && (
+        <Notice tone="success">
+          预测运行 #{submission?.run_id}{" "}
+          已完成。评估指标以该运行保存的结果为准。
         </Notice>
+      )}
+      {submittedStatus === "failed" && (
+        <ErrorNotice
+          error={
+            new Error(
+              submission?.error_message ||
+                selectedRunError ||
+                `预测运行 #${submission?.run_id} 失败，请查看运行记录后重试。`,
+            )
+          }
+        />
+      )}
+      {submittedStatus &&
+        !["completed", "failed", "running", "pending"].includes(
+          submittedStatus,
+        ) && (
+          <Notice tone="warning">
+            预测运行 #{submission?.run_id} 返回状态“{submittedStatus}
+            ”。尚未确认完成，请刷新运行记录核实。
+          </Notice>
+        )}
+      {(running || backgroundPending) && (
+        <Loading
+          text={
+            running
+              ? "正在请求训练与回测，请等待接口返回"
+              : "预测任务尚未完成，每 3 秒读取运行状态"
+          }
+        />
       )}
       {!pointId ? (
         <Panel>
@@ -289,6 +433,18 @@ export default function ForecastsPage() {
                     </table>
                   </div>
                 </>
+              ) : isActiveRun(run?.status) ||
+                (submission?.run_id === runId &&
+                  isActiveRun(submittedStatus)) ? (
+                <Loading text="正在等待该运行的预测结果" />
+              ) : run?.status === "failed" ? (
+                <Empty
+                  title="本次预测未完成"
+                  description={
+                    selectedRunError ||
+                    "请检查数据范围后重新运行；失败运行不提供有效预测结果。"
+                  }
+                />
               ) : (
                 <Empty
                   title="尚无预测结果"
@@ -345,7 +501,7 @@ export default function ForecastsPage() {
                 名义区间覆盖率{" "}
                 {metrics?.interval_level != null
                   ? `${number(metrics.interval_level * 100, 0)}%`
-                  : "90%"}
+                  : "尚未返回"}
                 ，实际覆盖率以测试结果为准。
               </div>
             </Panel>

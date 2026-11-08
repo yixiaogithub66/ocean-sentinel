@@ -8,7 +8,7 @@ import {
   Save,
   ShieldCheck,
   Users,
-} from "lucide-react";
+} from "../icons";
 import { api, patch, post, queryString } from "../api";
 import { useAuth } from "../App";
 import type { GenericRow, Page, Role, User } from "../types";

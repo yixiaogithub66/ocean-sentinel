@@ -1,6 +1,6 @@
 # 海温智测浏览器应用
 
-React 19 + TypeScript + Vite；TanStack Query 管理服务器状态，React Router 管理页面，Apache ECharts 显示真实数据图表，Lucide 提供统一 SVG 图标。界面为中文，使用本地系统字体，无远程字体或在线地图瓦片依赖。
+React 19 + TypeScript + Vite；TanStack Query 管理服务器状态，React Router 管理页面，Apache ECharts 显示真实数据图表，Phosphor 提供统一 SVG 图标。Manrope 与代码用 Geist Mono 通过本地包提供，中文使用必要的系统字体回退；无远程字体或在线地图瓦片依赖。
 
 ```powershell
 cd frontend
@@ -39,3 +39,7 @@ npm run build
 ## 布局与无障碍
 
 设计规范位于 `design-system/ocean-sentinel/MASTER.md`。语义化控件与表格、可见键盘焦点、跳转主内容链接、模态框焦点约束、loading/error/empty状态、日期与来源标记、响应式侧栏和局部横向滚动表格均已实现；减少动态效果设置会停用非必要动画。生产构建图表分包较大（约220KiB gzip），适合本地工作空间使用。
+
+2026-11-08界面优化统一命名字体与间距token、平坦表面、44px操作控件和骨架加载。移动导航支持焦点约束、Escape关闭与焦点恢复；真正发生横向滚动的表格提供手机提示和键盘焦点。无效路径显示品牌404并提供返回入口。
+
+观测页支持逐项清除筛选，非法日期阻止请求和导出，CSV操作仅在观测记录页显示。问数页区分模型状态加载与未配置，示例仅填入不自动执行，请求期间阻止重复提交。预测页按实际任务状态反馈，失败任务不借用旧运行的成功指标；导入详情跟随最新轮询记录刷新。新增10项合成HTTP交互测试覆盖这些状态边界，真实页面验收另见`docs/evidence/ui-refinement.json`。

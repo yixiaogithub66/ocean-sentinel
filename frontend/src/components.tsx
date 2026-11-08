@@ -12,10 +12,9 @@ import {
   ArrowRight,
   CheckCircle2,
   Database,
-  LoaderCircle,
   RefreshCw,
   X,
-} from "lucide-react";
+} from "./icons";
 import { errorMessage } from "./api";
 
 export const number = (value: unknown, digits = 2): string =>
@@ -52,7 +51,7 @@ export function PageHeading({
 }) {
   return (
     <header className="page-heading">
-      <div>
+      <div className="page-heading-copy">
         <div className="eyebrow">{kicker}</div>
         <h1>{title}</h1>
         <p>{description}</p>
@@ -111,9 +110,20 @@ export function Empty({
 }
 export function Loading({ text = "正在读取数据" }: { text?: string }) {
   return (
-    <div className="loading-state" role="status">
-      <LoaderCircle size={22} className="spin" aria-hidden="true" />
-      <span>{text}…</span>
+    <div
+      className="loading-state skeleton-state"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <span className="caption-2">{text}…</span>
+      <div className="skeleton-grid" aria-hidden="true">
+        <div className="skeleton-block" />
+        <div className="skeleton-block" />
+        <div className="skeleton-block" />
+      </div>
+      <div className="skeleton-line" aria-hidden="true" />
+      <div className="skeleton-line" aria-hidden="true" />
     </div>
   );
 }
@@ -264,6 +274,9 @@ export function Pagination({
   return (
     <div className="pagination">
       <span>
+        {total > 0
+          ? `显示 ${((page - 1) * pageSize + 1).toLocaleString("zh-CN")} 至 ${Math.min(page * pageSize, total).toLocaleString("zh-CN")} 条，`
+          : ""}
         共 <strong className="mono">{total.toLocaleString("zh-CN")}</strong>{" "}
         条记录
       </span>
@@ -302,16 +315,27 @@ export function Field({
 }) {
   const labelId = useId();
   const control =
-    isValidElement<{ "aria-labelledby"?: string }>(children) &&
+    isValidElement<{ "aria-labelledby"?: string; "aria-describedby"?: string }>(
+      children,
+    ) &&
     typeof children.type === "string" &&
     ["input", "select", "textarea"].includes(children.type)
-      ? cloneElement(children, { "aria-labelledby": labelId })
+      ? cloneElement(children, {
+          "aria-labelledby": labelId,
+          "aria-describedby":
+            [
+              children.props["aria-describedby"],
+              hint ? `${labelId}-hint` : null,
+            ]
+              .filter(Boolean)
+              .join(" ") || undefined,
+        })
       : children;
   return (
     <label className="field">
       <span id={labelId}>{label}</span>
       {control}
-      {hint && <small>{hint}</small>}
+      {hint && <small id={`${labelId}-hint`}>{hint}</small>}
     </label>
   );
 }

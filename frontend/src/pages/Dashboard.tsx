@@ -10,7 +10,7 @@ import {
   Layers3,
   Thermometer,
   Waves,
-} from "lucide-react";
+} from "../icons";
 import { api, queryString } from "../api";
 import type { Area, Dashboard } from "../types";
 import {
@@ -50,7 +50,7 @@ export default function DashboardPage() {
       <PageHeading
         kicker="OCEAN OBSERVATION / 海洋观测"
         title="海域总览"
-        description="从空间分布到时间变化，掌握中国近海海表温度。"
+        description="从最新资料日出发，查看近海温度、距平与待确认异常。"
         action={
           <>
             <select
@@ -65,9 +65,9 @@ export default function DashboardPage() {
                 </option>
               ))}
             </select>
-            <Link className="button secondary" to="/observations">
+            <Link className="button primary" to="/observations">
               <ArrowDownToLine size={17} aria-hidden="true" />
-              查看与导出
+              探索观测数据
             </Link>
           </>
         }
@@ -78,8 +78,18 @@ export default function DashboardPage() {
         <div>
           <CalendarDays size={16} aria-hidden="true" />
           <strong>最新可用数据</strong>
-          <span className="mono">{data?.latest_date ?? "尚未导入"}</span>
-          {age != null && <span className="freshness">距今 {age} 天</span>}
+          <span className="mono">
+            {query.isPending
+              ? "正在读取"
+              : query.isError
+                ? "暂不可用"
+                : (data?.latest_date ?? "尚未导入")}
+          </span>
+          {age != null && (
+            <span className="freshness">
+              {age > 7 ? "历史资料 · " : ""}距今 {age} 天
+            </span>
+          )}
         </div>
         <span>
           {data?.source_name ?? "NOAA OISST v2.1"}{" "}
@@ -92,7 +102,7 @@ export default function DashboardPage() {
             label="平均海表温度"
             value={number(data?.mean_sst)}
             unit="°C"
-            detail="最新数据日 · 已监测海洋网格均值"
+            detail="最新资料日的抽样海洋格心均值"
             icon={<Thermometer size={18} aria-hidden="true" />}
             accent
           />
@@ -137,7 +147,7 @@ export default function DashboardPage() {
           <div className="overview-side">
             <Panel
               title="海域概况"
-              subtitle="最新数据日的区域对比"
+              subtitle="按海域筛选，查看格心均值"
               action={<span className="mono panel-index">01</span>}
             >
               <div className="area-list">
@@ -146,6 +156,7 @@ export default function DashboardPage() {
                     <button
                       key={item.id}
                       className={`area-row ${area === String(item.id) ? "area-selected" : ""}`}
+                      aria-pressed={area === String(item.id)}
                       onClick={() =>
                         setArea(area === String(item.id) ? "" : String(item.id))
                       }
@@ -178,7 +189,7 @@ export default function DashboardPage() {
               <h3>一张网格，一份海洋分析。</h3>
               <p>
                 OISST
-                融合卫星与现场观测，提供每日海表温度分析。此处网格点代表产品分析单元，并非独立实体测站。
+                融合卫星与现场观测，形成每日网格分析。图中的格心是分析单元，并非实体测站。
               </p>
               <Link to="/sources">
                 查看数据来源

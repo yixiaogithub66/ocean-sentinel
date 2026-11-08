@@ -1,0 +1,108 @@
+.analysis-forecast-setup {
+  display: grid;
+  gap: 24px;
+  padding: 24px;
+}
+
+.analysis-setup-heading h2 {
+  color: var(--ink);
+  font: var(--heading-6);
+  text-wrap: balance;
+}
+
+.analysis-setup-heading p,
+.analysis-detail-status p {
+  margin-top: 8px;
+  color: var(--muted);
+  font: var(--body-6);
+  text-wrap: pretty;
+}
+
+.analysis-forecast-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+}
+
+.analysis-forecast-controls .field,
+.analysis-context > div {
+  min-width: 0;
+}
+
+.analysis-forecast-controls input,
+.analysis-forecast-controls select,
+.analysis-forecast-controls > .button {
+  min-height: 44px;
+}
+
+.analysis-forecast-controls > .button {
+  padding: 8px 12px;
+}
+
+.analysis-context {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.analysis-context dt,
+.analysis-context small {
+  display: block;
+  color: var(--muted);
+  font: var(--caption-5);
+  text-wrap: pretty;
+}
+
+.analysis-context dd {
+  margin: 8px 0;
+  color: var(--ink);
+  font: var(--body-1);
+  overflow-wrap: anywhere;
+}
+
+.analysis-source-summary {
+  background: var(--white);
+}
+
+.analysis-detail-status {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.analysis-detail-status > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 1000px) {
+  .analysis-forecast-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .analysis-forecast-setup {
+    padding: 16px;
+  }
+
+  .analysis-forecast-controls,
+  .analysis-context {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .analysis-forecast-controls > .button {
+    width: 100%;
+    white-space: normal;
+  }
+}

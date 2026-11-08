@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -9,17 +9,17 @@ import {
   Copy,
   Database,
   History,
-  LoaderCircle,
   Send,
   ShieldCheck,
   Sparkles,
-} from "lucide-react";
+} from "../icons";
 import { api, post, queryString } from "../api";
 import type { AIStatus, GenericRow, Page, QueryResult } from "../types";
 import {
   Empty,
   ErrorNotice,
   Field,
+  Loading,
   Notice,
   PageHeading,
   Pagination,
@@ -31,6 +31,7 @@ import {
   dateTime,
   number,
 } from "../components";
+import "./workflow-refinement.css";
 interface Schema {
   views: { name: string; columns: { name: string; type: string }[] }[];
   example_questions: string[];
@@ -38,6 +39,10 @@ interface Schema {
 }
 export default function AIPage() {
   const [mode, setMode] = useState("natural");
+  const questionEditor = useRef<HTMLTextAreaElement>(null);
+  const sqlEditor = useRef<HTMLTextAreaElement>(null);
+  const submitting = useRef(false);
+  const focusSqlOnSwitch = useRef(false);
   const [question, setQuestion] = useState("");
   const [sql, setSql] = useState(
     "SELECT area_name, observed_on, mean_sst\nFROM v_area_daily\nORDER BY observed_on DESC\nLIMIT 20",
@@ -64,8 +69,25 @@ export default function AIPage() {
         `/ai/history${queryString({ page, page_size: 15 })}`,
       ),
   });
+  useEffect(() => {
+    if (mode === "sql" && focusSqlOnSwitch.current) {
+      sqlEditor.current?.focus();
+      focusSqlOnSwitch.current = false;
+    }
+  }, [mode]);
   async function execute(event: FormEvent) {
     event.preventDefault();
+    if (submitting.current || (mode === "natural" && !status.data?.configured))
+      return;
+    if (!(mode === "sql" ? sql.trim() : question.trim())) {
+      setError(
+        new Error(
+          mode === "sql" ? "请填写要执行的只读 SQL。" : "请填写海温分析问题。",
+        ),
+      );
+      return;
+    }
+    submitting.current = true;
     setPending(true);
     setError(null);
     setResult(null);
@@ -81,6 +103,7 @@ export default function AIPage() {
       setError(e);
       await client.invalidateQueries({ queryKey: ["ai-history"] });
     } finally {
+      submitting.current = false;
       setPending(false);
     }
   }
@@ -108,9 +131,13 @@ export default function AIPage() {
             <span
               className={`status-dot ${status.data?.configured ? "" : "status-dot-muted"}`}
             />
-            {status.data?.configured
-              ? `DeepSeek · ${status.data.model}`
-              : "DeepSeek 尚未配置"}
+            {status.isPending
+              ? "正在检查 DeepSeek"
+              : status.isError
+                ? "DeepSeek 状态读取失败"
+                : status.data?.configured
+                  ? `DeepSeek · ${status.data.model}`
+                  : "DeepSeek 尚未配置"}
           </span>
         }
       />
@@ -119,8 +146,25 @@ export default function AIPage() {
       )}
       {status.data && !status.data.configured && (
         <Notice tone="warning">
-          DeepSeek API Key 尚未配置，自然语言查询暂不可用。仍可切换到“安全
-          SQL”，查询相同的受限语义视图。
+          <div className="workflow-mode-notice">
+            <span>
+              DeepSeek API Key 尚未配置。可使用安全 SQL 查询相同的受限数据视图。
+            </span>
+            {mode === "natural" && (
+              <button
+                type="button"
+                className="button secondary small"
+                disabled={pending}
+                onClick={() => {
+                  focusSqlOnSwitch.current = true;
+                  setMode("sql");
+                }}
+              >
+                切换到安全 SQL
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </Notice>
       )}
       <div className="ai-layout">
@@ -134,74 +178,73 @@ export default function AIPage() {
                 <h2>从一个问题开始</h2>
                 <p>了解海域趋势、对比温度、探索异常。</p>
               </div>
-              <SectionTabs
-                label="查询模式"
-                tabs={[
-                  { id: "natural", label: "自然语言" },
-                  { id: "sql", label: "安全 SQL" },
-                ]}
-                active={mode}
-                onChange={setMode}
-              />
-            </div>
-            <form onSubmit={(event) => void execute(event)}>
-              <Field
-                label={
-                  mode === "natural" ? "你想了解什么？" : "分析目的（可选）"
-                }
-              >
-                <textarea
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  rows={mode === "natural" ? 4 : 2}
-                  maxLength={2000}
-                  required={mode === "natural"}
-                  placeholder={
-                    mode === "natural"
-                      ? "例如：最新数据日，哪个海域的平均海温最高？"
-                      : "为这次查询添加一句说明，便于回溯。"
-                  }
+              <fieldset className="workflow-tab-guard" disabled={pending}>
+                <SectionTabs
+                  label="查询模式"
+                  tabs={[
+                    { id: "natural", label: "自然语言" },
+                    { id: "sql", label: "安全 SQL" },
+                  ]}
+                  active={mode}
+                  onChange={setMode}
                 />
-              </Field>
-              {mode === "sql" && (
-                <Field label="只读 SQL">
-                  <textarea
-                    value={sql}
-                    onChange={(e) => setSql(e.target.value)}
-                    rows={7}
-                    className="sql-editor mono"
-                    required
-                    spellCheck={false}
-                  />
-                </Field>
-              )}
-              <div className="ask-footer">
-                <span>
-                  <ShieldCheck size={15} aria-hidden="true" />
-                  仅查询已授权的科学数据视图
-                </span>
-                <button
-                  className="button primary"
-                  disabled={
-                    pending || (mode === "natural" && !status.data?.configured)
+              </fieldset>
+            </div>
+            <form onSubmit={(event) => void execute(event)} aria-busy={pending}>
+              <fieldset className="workflow-query-fields" disabled={pending}>
+                <Field
+                  label={
+                    mode === "natural" ? "你想了解什么？" : "分析目的（可选）"
                   }
                 >
-                  {pending ? (
-                    <LoaderCircle
-                      size={17}
-                      className="spin"
-                      aria-hidden="true"
+                  <textarea
+                    ref={questionEditor}
+                    value={question}
+                    onChange={(e) => setQuestion(e.target.value)}
+                    rows={mode === "natural" ? 4 : 2}
+                    maxLength={2000}
+                    required={mode === "natural"}
+                    placeholder={
+                      mode === "natural"
+                        ? "例如：最新数据日，哪个海域的平均海温最高？"
+                        : "为这次查询添加一句说明，便于回溯。"
+                    }
+                  />
+                </Field>
+                {mode === "sql" && (
+                  <Field label="只读 SQL">
+                    <textarea
+                      ref={sqlEditor}
+                      value={sql}
+                      onChange={(e) => setSql(e.target.value)}
+                      rows={7}
+                      className="sql-editor mono"
+                      required
+                      spellCheck={false}
                     />
-                  ) : (
+                  </Field>
+                )}
+                <div className="ask-footer">
+                  <span>
+                    <ShieldCheck size={15} aria-hidden="true" />
+                    仅查询已授权的科学数据视图
+                  </span>
+                  <button
+                    className="button primary"
+                    disabled={
+                      pending ||
+                      (mode === "natural" && !status.data?.configured)
+                    }
+                  >
                     <Send size={17} aria-hidden="true" />
-                  )}
-                  {pending
-                    ? "正在查询…"
-                    : mode === "natural"
-                      ? "生成并查询"
-                      : "执行安全查询"}
-                </button>
-              </div>
+                    {pending
+                      ? "正在查询…"
+                      : mode === "natural"
+                        ? "生成并查询"
+                        : "执行安全查询"}
+                  </button>
+                </div>
+              </fieldset>
             </form>
             {examples.length > 0 && (
               <div className="example-questions">
@@ -213,12 +256,15 @@ export default function AIPage() {
                   <button
                     key={example}
                     type="button"
+                    disabled={pending}
                     onClick={() => {
                       setQuestion(example);
                       const match = schema.data?.examples.find(
                         (item) => item.question === example,
                       );
                       if (match) setSql(match.sql);
+                      if (mode === "sql" && match) sqlEditor.current?.focus();
+                      else questionEditor.current?.focus();
                     }}
                   >
                     {example}
@@ -229,15 +275,17 @@ export default function AIPage() {
             )}
           </Panel>
           {error != null && <ErrorNotice error={error} />}
-          <SectionTabs
-            label="查询结果与历史"
-            tabs={[
-              { id: "results", label: "查询结果" },
-              { id: "history", label: "查询历史" },
-            ]}
-            active={lowerTab}
-            onChange={setLowerTab}
-          />
+          <fieldset className="workflow-tab-guard" disabled={pending}>
+            <SectionTabs
+              label="查询结果与历史"
+              tabs={[
+                { id: "results", label: "查询结果" },
+                { id: "history", label: "查询历史" },
+              ]}
+              active={lowerTab}
+              onChange={setLowerTab}
+            />
+          </fieldset>
           {lowerTab === "results" ? (
             <Panel
               title="分析结果"
@@ -251,17 +299,25 @@ export default function AIPage() {
               }
             >
               {pending ? (
-                <div className="ai-pending" role="status">
-                  <LoaderCircle size={28} className="spin" aria-hidden="true" />
-                  <h3>
-                    {mode === "natural"
-                      ? "正在生成并校验查询"
-                      : "正在执行只读查询"}
-                  </h3>
+                <div className="workflow-query-progress">
+                  <Loading
+                    text={
+                      mode === "natural"
+                        ? "正在生成并校验查询"
+                        : "正在执行只读查询"
+                    }
+                  />
                   <p>结果来自本地 PostgreSQL，只有实际成功后才会显示。</p>
                 </div>
               ) : result ? (
                 <>
+                  <div className="workflow-query-complete" role="status">
+                    <Check size={18} aria-hidden="true" />
+                    <span>
+                      查询已完成，返回 {result.row_count} 行
+                      {result.truncated ? "，结果已按安全上限截取" : ""}。
+                    </span>
+                  </div>
                   <div className="sql-result">
                     <div>
                       <Code2 size={15} aria-hidden="true" />
@@ -335,8 +391,12 @@ export default function AIPage() {
                 </>
               ) : (
                 <Empty
-                  title="让数据回答你的问题"
-                  description="输入一个海温问题，或运行安全 SQL。结果、查询语句和解释会一起保留。"
+                  title={error ? "本次查询未获得结果" : "让数据回答你的问题"}
+                  description={
+                    error
+                      ? "请根据上方错误调整问题或 SQL，再次执行查询。"
+                      : "输入一个海温问题，或运行安全 SQL。结果、查询语句和解释会一起保留。"
+                  }
                 />
               )}
             </Panel>

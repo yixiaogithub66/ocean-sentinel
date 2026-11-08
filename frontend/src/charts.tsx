@@ -42,7 +42,13 @@ export function Chart({
   useEffect(() => {
     if (!ref.current) return;
     const chart = echarts.init(ref.current, undefined, { renderer: "canvas" });
-    chart.setOption(option);
+    chart.setOption({
+      textStyle: {
+        fontFamily: '"Manrope Variable", "Microsoft YaHei", sans-serif',
+        fontSize: 12,
+      },
+      ...option,
+    });
     if (onClick)
       chart.on("click", (event) => {
         const data = event.data;
@@ -56,6 +62,9 @@ export function Chart({
       });
     const observer = new ResizeObserver(() => chart.resize());
     observer.observe(ref.current);
+    void document.fonts?.ready.then(() => {
+      if (!chart.isDisposed()) chart.resize();
+    });
     return () => {
       observer.disconnect();
       chart.dispose();
@@ -80,7 +89,7 @@ const palette = {
 const axis = {
   axisLine: { show: false },
   axisTick: { show: false },
-  axisLabel: { color: palette.muted, fontSize: 11 },
+  axisLabel: { color: palette.muted, fontSize: 12 },
   splitLine: { lineStyle: { color: palette.grid, type: "dashed" } },
 };
 export function TrendChart({
@@ -92,7 +101,7 @@ export function TrendChart({
 }) {
   const option = useMemo<EChartsCoreOption>(
     () => ({
-      animation: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      animation: false,
       color: [palette.teal, palette.orange],
       tooltip: {
         trigger: "axis",
@@ -104,7 +113,7 @@ export function TrendChart({
         icon: "circle",
         itemWidth: 8,
         itemHeight: 8,
-        textStyle: { color: palette.muted, fontSize: 11 },
+        textStyle: { color: palette.muted, fontSize: 12 },
       },
       grid: { left: 45, right: 42, top: 67, bottom: 32 },
       xAxis: {
@@ -124,7 +133,7 @@ export function TrendChart({
           type: "value",
           name: "海温 °C",
           nameGap: 15,
-          nameTextStyle: { color: palette.muted, fontSize: 10 },
+          nameTextStyle: { color: palette.muted, fontSize: 12 },
           scale: true,
         },
         {
@@ -132,7 +141,7 @@ export function TrendChart({
           type: "value",
           name: "距平 °C",
           nameGap: 15,
-          nameTextStyle: { color: palette.muted, fontSize: 10 },
+          nameTextStyle: { color: palette.muted, fontSize: 12 },
           splitLine: { show: false },
         },
       ],
@@ -144,12 +153,7 @@ export function TrendChart({
           lineStyle: { width: 2.5 },
           connectNulls: false,
           data: data.map((x) => x.sst),
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: "#087f8c24" },
-              { offset: 1, color: "#087f8c00" },
-            ]),
-          },
+          areaStyle: { color: "#087f8c10" },
         },
         {
           name: "平均距平",
@@ -263,7 +267,7 @@ export function CellMap({
         itemWidth: 9,
         itemHeight: 155,
         text: [`${max} °C`, `${min} °C`],
-        textStyle: { color: "#4e6878", fontSize: 10 },
+        textStyle: { color: "#4e6878", fontSize: 12 },
         inRange: {
           color:
             metric === "anomaly"
@@ -354,7 +358,7 @@ export function CellMap({
       </div>
       <Chart
         option={option}
-        height={390}
+        height={520}
         label={`中国近海温度分析网格地理分布，${points.length} 个网格点，颜色表示${metric === "sst" ? "海表温度" : "距平"}。`}
         onClick={
           onSelect
@@ -403,9 +407,9 @@ export function ForecastChart({
       legend: {
         top: 0,
         data: ["历史分析值", "预测海温", "经验区间上界", "经验区间下界"],
-        textStyle: { color: palette.muted, fontSize: 11 },
+        textStyle: { color: palette.muted, fontSize: 12 },
       },
-      grid: { top: 45, left: 45, right: 25, bottom: 35 },
+      grid: { top: 72, left: 48, right: 24, bottom: 32 },
       xAxis: {
         ...axis,
         type: "category",

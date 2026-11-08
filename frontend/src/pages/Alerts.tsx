@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Check, Plus, RefreshCw, ShieldCheck } from "lucide-react";
+import { Activity, Check, Plus, RefreshCw, ShieldCheck } from "../icons";
 import { api, patch, post, queryString } from "../api";
 import { useAuth } from "../App";
 import type { Alert, Page, Rule } from "../types";

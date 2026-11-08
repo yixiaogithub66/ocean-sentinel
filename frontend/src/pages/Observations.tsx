@@ -8,11 +8,12 @@ import {
   Plus,
   Search,
   X,
-} from "lucide-react";
+} from "../icons";
 import { api, downloadCsv, patch, post, queryString } from "../api";
 import { useAuth } from "../App";
 import type { Area, Observation, Page, Point, SeriesRow } from "../types";
 import {
+  Empty,
   ErrorNotice,
   Field,
   Modal,
@@ -27,6 +28,7 @@ import {
   signed,
 } from "../components";
 import { TrendChart } from "../charts";
+import "./workflow-refinement.css";
 
 function PointDetail({
   id,
@@ -122,13 +124,102 @@ export default function ObservationsPage() {
     start_date: start,
     end_date: end,
   };
+  const dateError =
+    start && end && start > end
+      ? "开始日期不能晚于结束日期，请调整日期范围。"
+      : "";
+  function resetFilters() {
+    setArea("");
+    setPage(1);
+    setPointPage(1);
+    if (tab === "observations") {
+      setStart("");
+      setEnd("");
+      setParams({});
+    } else {
+      setSearch("");
+      setPointSearch("");
+    }
+  }
+  const activeFilters = [
+    ...(area
+      ? [
+          {
+            key: "area",
+            label: `海域：${areas.data?.find((item) => String(item.id) === area)?.name ?? area}`,
+            clearLabel: "清除海域筛选",
+            clear: () => {
+              setArea("");
+              setPage(1);
+              setPointPage(1);
+            },
+          },
+        ]
+      : []),
+    ...(tab === "observations"
+      ? [
+          ...(pointId
+            ? [
+                {
+                  key: "point",
+                  label: `网格 #${pointId}`,
+                  clearLabel: "清除网格筛选",
+                  clear: () => {
+                    setParams({});
+                    setPage(1);
+                  },
+                },
+              ]
+            : []),
+          ...(start
+            ? [
+                {
+                  key: "start",
+                  label: `开始：${start}`,
+                  clearLabel: "清除开始日期筛选",
+                  clear: () => {
+                    setStart("");
+                    setPage(1);
+                  },
+                },
+              ]
+            : []),
+          ...(end
+            ? [
+                {
+                  key: "end",
+                  label: `结束：${end}`,
+                  clearLabel: "清除结束日期筛选",
+                  clear: () => {
+                    setEnd("");
+                    setPage(1);
+                  },
+                },
+              ]
+            : []),
+        ]
+      : pointSearch
+        ? [
+            {
+              key: "search",
+              label: `网格：${pointSearch}`,
+              clearLabel: "清除网格搜索",
+              clear: () => {
+                setSearch("");
+                setPointSearch("");
+                setPointPage(1);
+              },
+            },
+          ]
+        : []),
+  ];
   const observations = useQuery({
     queryKey: ["observations", filters, page],
     queryFn: () =>
       api<Page<Observation>>(
         `/observations${queryString({ ...filters, page, page_size: 25 })}`,
       ),
-    enabled: tab === "observations",
+    enabled: tab === "observations" && !dateError,
   });
   const points = useQuery({
     queryKey: ["points", area, pointSearch, pointPage],
@@ -140,6 +231,7 @@ export default function ObservationsPage() {
   });
   const closeDetail = useCallback(() => setDetailId(null), []);
   async function exportData() {
+    if (exporting || tab !== "observations" || dateError) return;
     setExporting(true);
     setError(null);
     try {
@@ -192,18 +284,21 @@ export default function ObservationsPage() {
         title="观测数据"
         description="检索每一个分析网格的逐日记录，追溯海温数据来源。"
         action={
-          <button
-            className="button primary"
-            onClick={() => void exportData()}
-            disabled={exporting || Boolean(start && end && start > end)}
-          >
-            <ArrowDownToLine
-              size={17}
-              className={exporting ? "spin" : ""}
-              aria-hidden="true"
-            />
-            {exporting ? "正在导出" : "导出 CSV"}
-          </button>
+          tab === "observations" && (
+            <button
+              className="button primary"
+              onClick={() => void exportData()}
+              disabled={exporting || Boolean(dateError)}
+              aria-describedby="observation-export-scope"
+            >
+              <ArrowDownToLine
+                size={17}
+                className={exporting ? "spin" : ""}
+                aria-hidden="true"
+              />
+              {exporting ? "正在导出" : "导出 CSV"}
+            </button>
+          )
         }
       />
       <SectionTabs
@@ -240,6 +335,10 @@ export default function ObservationsPage() {
                 type="date"
                 value={start}
                 max={end || undefined}
+                aria-invalid={Boolean(dateError)}
+                aria-describedby={
+                  dateError ? "observation-date-error" : undefined
+                }
                 onChange={(e) => {
                   setStart(e.target.value);
                   setPage(1);
@@ -251,38 +350,16 @@ export default function ObservationsPage() {
                 type="date"
                 value={end}
                 min={start || undefined}
+                aria-invalid={Boolean(dateError)}
+                aria-describedby={
+                  dateError ? "observation-date-error" : undefined
+                }
                 onChange={(e) => {
                   setEnd(e.target.value);
                   setPage(1);
                 }}
               />
             </Field>
-            {pointId && (
-              <div className="active-filter">
-                网格 #{pointId}
-                <button
-                  aria-label="清除网格筛选"
-                  onClick={() => {
-                    setParams({});
-                    setPage(1);
-                  }}
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            )}
-            <button
-              className="button secondary filter-reset"
-              onClick={() => {
-                setArea("");
-                setStart("");
-                setEnd("");
-                setParams({});
-                setPage(1);
-              }}
-            >
-              重置筛选
-            </button>
           </>
         ) : (
           <form
@@ -307,6 +384,54 @@ export default function ObservationsPage() {
           </form>
         )}
       </div>
+      <div className="workflow-filter-summary" aria-label="当前筛选">
+        <strong className="workflow-filter-label">当前筛选</strong>
+        {activeFilters.length ? (
+          <>
+            <ul className="workflow-filter-chips">
+              {activeFilters.map((filter) => (
+                <li key={filter.key}>
+                  <span>{filter.label}</span>
+                  <button
+                    type="button"
+                    aria-label={filter.clearLabel}
+                    onClick={filter.clear}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="button ghost small"
+              onClick={resetFilters}
+            >
+              重置筛选
+            </button>
+          </>
+        ) : (
+          <span className="workflow-filter-default">
+            {tab === "observations"
+              ? "全部海域 · 全部日期 · 全部网格"
+              : "全部海域 · 全部网格"}
+          </span>
+        )}
+      </div>
+      {tab === "observations" && (
+        <p className="workflow-export-scope" id="observation-export-scope">
+          CSV 导出包含当前筛选下的全部分页记录，受 API 导出上限约束。
+        </p>
+      )}
+      {tab === "observations" && dateError && (
+        <p
+          className="workflow-inline-error"
+          id="observation-date-error"
+          role="alert"
+        >
+          {dateError}
+        </p>
+      )}
       {error != null && <ErrorNotice error={error} />}
       <Panel
         title={tab === "observations" ? "海表温度记录" : "分析网格目录"}
@@ -329,145 +454,156 @@ export default function ObservationsPage() {
           )
         }
       >
-        <QueryState
-          query={tab === "observations" ? observations : points}
-          empty={
-            tab === "observations"
-              ? observations.data?.items.length === 0
-              : points.data?.items.length === 0
-          }
-          emptyTitle="没有符合条件的记录"
-          emptyDescription="尝试调整海域、日期或网格筛选；也可在数据管理中检查导入记录。"
-        >
-          {tab === "observations" ? (
-            <>
-              <div className="table-wrap">
-                <table>
-                  <caption className="sr-only">海温观测记录列表</caption>
-                  <thead>
-                    <tr>
-                      <th>分析日期</th>
-                      <th>分析网格</th>
-                      <th>所属海域</th>
-                      <th className="numeric">海表温度 / °C</th>
-                      <th className="numeric">距平 / °C</th>
-                      <th>质量标记</th>
-                      <th>来源 ID</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {observations.data?.items.map((row) => (
-                      <tr key={row.id}>
-                        <td className="mono">{row.observed_on}</td>
-                        <td>
-                          <button
-                            className="table-link"
-                            onClick={() => setDetailId(row.point_id)}
-                          >
-                            {row.point_name}
-                            <ArrowUpRight size={13} aria-hidden="true" />
-                          </button>
-                        </td>
-                        <td>{row.area_name}</td>
-                        <td className="numeric mono cell-strong">
-                          {number(row.sst)}
-                        </td>
-                        <td
-                          className={`numeric mono ${row.anomaly != null && row.anomaly > 0 ? "text-warm" : "text-cool"}`}
-                        >
-                          {signed(row.anomaly)}
-                        </td>
-                        <td>{row.quality_flag ?? "—"}</td>
-                        <td className="mono muted">{row.source_id}</td>
+        {tab === "observations" && dateError ? (
+          <Empty
+            title="请先调整日期范围"
+            description="开始日期应早于或等于结束日期，调整后将自动更新记录。"
+          />
+        ) : (
+          <QueryState
+            query={tab === "observations" ? observations : points}
+            empty={
+              tab === "observations"
+                ? observations.data?.items.length === 0
+                : points.data?.items.length === 0
+            }
+            emptyTitle="没有符合条件的记录"
+            emptyDescription="尝试调整海域、日期或网格筛选；也可在数据管理中检查导入记录。"
+          >
+            {tab === "observations" ? (
+              <>
+                <div className="table-wrap">
+                  <table>
+                    <caption className="sr-only">海温观测记录列表</caption>
+                    <thead>
+                      <tr>
+                        <th>分析日期</th>
+                        <th>分析网格</th>
+                        <th>所属海域</th>
+                        <th className="numeric">海表温度 / °C</th>
+                        <th className="numeric">距平 / °C</th>
+                        <th>质量标记</th>
+                        <th>来源 ID</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <Pagination
-                page={page}
-                total={observations.data?.total ?? 0}
-                onChange={setPage}
-              />
-            </>
-          ) : (
-            <>
-              <div className="table-wrap">
-                <table>
-                  <caption className="sr-only">监测网格目录</caption>
-                  <thead>
-                    <tr>
-                      <th>网格 / 代码</th>
-                      <th>类型</th>
-                      <th className="numeric">纬度 / °N</th>
-                      <th className="numeric">经度 / °E</th>
-                      <th className="numeric">最新海温 / °C</th>
-                      <th>最新日期</th>
-                      <th>监测状态</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {points.data?.items.map((point) => (
-                      <tr key={point.id}>
-                        <td>
-                          <button
-                            className="table-link"
-                            onClick={() => setDetailId(point.id)}
-                          >
-                            {point.name}
-                            <ArrowUpRight size={13} aria-hidden="true" />
-                          </button>
-                          <small className="table-subline mono">
-                            {point.code}
-                          </small>
-                        </td>
-                        <td>
-                          <span className="micro-label">
-                            {point.kind === "physical_station"
-                              ? "实体测站"
-                              : "分析网格"}
-                          </span>
-                        </td>
-                        <td className="numeric mono">
-                          {number(point.latitude, 3)}
-                        </td>
-                        <td className="numeric mono">
-                          {number(point.longitude, 3)}
-                        </td>
-                        <td className="numeric mono cell-strong">
-                          {number(point.latest_sst)}
-                        </td>
-                        <td className="mono">{point.latest_date ?? "—"}</td>
-                        <td>
-                          {isAdmin ? (
+                    </thead>
+                    <tbody>
+                      {observations.data?.items.map((row) => (
+                        <tr key={row.id}>
+                          <td className="mono">{row.observed_on}</td>
+                          <td>
                             <button
-                              className="tag-button"
-                              aria-label={`${point.is_active ? "停用" : "启用"} ${point.name}`}
-                              onClick={() => void togglePoint(point)}
+                              className="table-link"
+                              onClick={() => setDetailId(row.point_id)}
                             >
+                              {row.point_name}
+                              <ArrowUpRight size={13} aria-hidden="true" />
+                            </button>
+                          </td>
+                          <td>{row.area_name}</td>
+                          <td className="numeric mono cell-strong">
+                            {number(row.sst)}
+                          </td>
+                          <td
+                            className={`numeric mono ${row.anomaly != null && row.anomaly > 0 ? "text-warm" : "text-cool"}`}
+                          >
+                            {signed(row.anomaly)}
+                          </td>
+                          <td>{row.quality_flag ?? "—"}</td>
+                          <td className="mono muted">{row.source_id}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <Pagination
+                  page={page}
+                  pageSize={25}
+                  total={observations.data?.total ?? 0}
+                  onChange={setPage}
+                />
+              </>
+            ) : (
+              <>
+                <div className="table-wrap">
+                  <table>
+                    <caption className="sr-only">监测网格目录</caption>
+                    <thead>
+                      <tr>
+                        <th>网格 / 代码</th>
+                        <th>类型</th>
+                        <th className="numeric">纬度 / °N</th>
+                        <th className="numeric">经度 / °E</th>
+                        <th className="numeric">最新海温 / °C</th>
+                        <th>最新日期</th>
+                        <th>监测状态</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {points.data?.items.map((point) => (
+                        <tr key={point.id}>
+                          <td>
+                            <button
+                              className="table-link"
+                              onClick={() => setDetailId(point.id)}
+                            >
+                              {point.name}
+                              <ArrowUpRight size={13} aria-hidden="true" />
+                            </button>
+                            <small className="table-subline mono">
+                              {point.code}
+                            </small>
+                          </td>
+                          <td>
+                            <span className="micro-label">
+                              {point.kind === "physical_station"
+                                ? "实体测站"
+                                : "分析网格"}
+                            </span>
+                          </td>
+                          <td className="numeric mono">
+                            {number(point.latitude, 3)}
+                          </td>
+                          <td className="numeric mono">
+                            {number(point.longitude, 3)}
+                          </td>
+                          <td className="numeric mono cell-strong">
+                            {number(point.latest_sst)}
+                          </td>
+                          <td className="mono">{point.latest_date ?? "—"}</td>
+                          <td>
+                            {isAdmin ? (
+                              <button
+                                className="tag-button"
+                                aria-label={`${point.is_active ? "停用" : "启用"} ${point.name}`}
+                                onClick={() => void togglePoint(point)}
+                              >
+                                <Tag
+                                  value={
+                                    point.is_active ? "enabled" : "disabled"
+                                  }
+                                />
+                              </button>
+                            ) : (
                               <Tag
                                 value={point.is_active ? "enabled" : "disabled"}
                               />
-                            </button>
-                          ) : (
-                            <Tag
-                              value={point.is_active ? "enabled" : "disabled"}
-                            />
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <Pagination
-                page={pointPage}
-                total={points.data?.total ?? 0}
-                onChange={setPointPage}
-              />
-            </>
-          )}
-        </QueryState>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <Pagination
+                  page={pointPage}
+                  pageSize={25}
+                  total={points.data?.total ?? 0}
+                  onChange={setPointPage}
+                />
+              </>
+            )}
+          </QueryState>
+        )}
       </Panel>
       <div className="data-footnote">
         <span className="footnote-marker">i</span>这里展示的是 NOAA

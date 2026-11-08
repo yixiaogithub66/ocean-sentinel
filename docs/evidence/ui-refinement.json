@@ -1,0 +1,103 @@
+{
+  "captured_at": "2026-11-08T13:03:55.841411+00:00",
+  "phase": "after",
+  "data": "real local PostgreSQL; no external model invocation",
+  "pages": [
+    {
+      "route": "/",
+      "headings": [
+        "海域总览"
+      ],
+      "overflow": false
+    },
+    {
+      "route": "/observations",
+      "headings": [
+        "观测数据"
+      ],
+      "overflow": false
+    },
+    {
+      "route": "/alerts",
+      "headings": [
+        "异常监测"
+      ],
+      "overflow": false
+    },
+    {
+      "route": "/forecasts",
+      "headings": [
+        "海温预测"
+      ],
+      "overflow": false
+    },
+    {
+      "route": "/ai",
+      "headings": [
+        "智能问数"
+      ],
+      "overflow": false
+    },
+    {
+      "route": "/sources",
+      "headings": [
+        "数据管理"
+      ],
+      "overflow": false
+    },
+    {
+      "route": "/admin",
+      "headings": [
+        "系统管理"
+      ],
+      "overflow": false
+    }
+  ],
+  "mobile": [
+    {
+      "route": "/",
+      "overflow": false
+    },
+    {
+      "route": "/observations",
+      "overflow": false
+    },
+    {
+      "route": "/alerts",
+      "overflow": false
+    },
+    {
+      "route": "/forecasts",
+      "overflow": false
+    },
+    {
+      "route": "/ai",
+      "overflow": false
+    },
+    {
+      "route": "/sources",
+      "overflow": false
+    },
+    {
+      "route": "/admin",
+      "overflow": false
+    }
+  ],
+  "menu_escape": true,
+  "menu_focus_trap_and_restore": true,
+  "manual_sql_count": 189608,
+  "branded_404": true,
+  "page_errors": [],
+  "automated_checks": {
+    "frontend_tests": {
+      "passed": 26,
+      "failed": 0,
+      "fixture_scope": "explicitly synthetic HTTP fixtures"
+    },
+    "typescript": "passed",
+    "production_build": "passed",
+    "known_build_note": "ECharts chunk 656.64 kB raw / 220.88 KiB gzip remains above warning threshold"
+  },
+  "scope": "Local UI refresh verification; backend/database unchanged; no external model call made in this verification.",
+  "screenshots": ".local/ui-refresh/after (ignored local artifacts)"
+}

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -10,13 +10,14 @@ import {
   Fingerprint,
   RefreshCw,
   UploadCloud,
-} from "lucide-react";
+} from "../icons";
 import { api, post } from "../api";
 import { useAuth } from "../App";
 import type { GenericRow, Page } from "../types";
 import {
   ErrorNotice,
   Field,
+  Loading,
   Modal,
   Notice,
   PageHeading,
@@ -29,6 +30,7 @@ import {
   dateTime,
   number,
 } from "../components";
+import "./analysis-refinement.css";
 interface Source {
   id: number;
   name: string;
@@ -58,8 +60,11 @@ export default function SourcesPage() {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [message, setMessage] = useState("");
-  const [detail, setDetail] = useState<ImportRun | null>(null);
+  const [message, setMessage] = useState<{
+    text: string;
+    tone: "info" | "success";
+  } | null>(null);
+  const [selectedDetail, setSelectedDetail] = useState<ImportRun | null>(null);
   const { isAdmin } = useAuth();
   const client = useQueryClient();
   const sources = useQuery({
@@ -77,11 +82,21 @@ export default function SourcesPage() {
         ? 3000
         : false,
   });
+  const currentDetail = imports.data?.items.find(
+    (run) => run.id === selectedDetail?.id,
+  );
+  const detail = currentDetail ?? selectedDetail;
+  // Preserve the latest known version if a later list page omits this run.
+  useEffect(() => {
+    if (currentDetail) setSelectedDetail(currentDetail);
+  }, [currentDetail]);
   async function startImport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending || !isAdmin) return;
     const form = new FormData(event.currentTarget);
     setPending(true);
     setError(null);
+    setMessage(null);
     try {
       const result = await post<{ id: number; status: string }>(
         "/data/import",
@@ -97,14 +112,26 @@ export default function SourcesPage() {
           },
         },
       );
-      setMessage(
-        `导入任务 #${result.id} 已提交。处理状态会自动更新；网络失败不会生成替代数据。`,
-      );
+      if (result.status === "failed") {
+        throw new Error(
+          `导入任务 #${result.id} 返回失败状态，请查看运行记录。`,
+        );
+      }
+      setMessage({
+        tone: result.status === "completed" ? "success" : "info",
+        text:
+          result.status === "completed"
+            ? `导入任务 #${result.id} 已完成，新增与跳过计数请查看运行记录。`
+            : result.status === "pending" || result.status === "running"
+              ? `导入任务 #${result.id} 已受理。提交时状态为${result.status === "pending" ? "排队中" : "运行中"}，当前状态请查看运行记录。`
+              : `导入任务 #${result.id} 返回状态“${result.status}”。尚未确认完成，请刷新运行记录核实。`,
+      });
       setOpen(false);
       setPage(1);
       await client.invalidateQueries({ queryKey: ["imports"] });
     } catch (e) {
       setError(e);
+      await client.invalidateQueries({ queryKey: ["imports"] });
     } finally {
       setPending(false);
     }
@@ -121,21 +148,25 @@ export default function SourcesPage() {
         action={
           <button
             className="button primary"
-            disabled={!isAdmin}
+            disabled={!isAdmin || pending}
             title={!isAdmin ? "需要管理员权限" : undefined}
+            aria-busy={pending}
             onClick={() => {
               setError(null);
               setOpen(true);
             }}
           >
             <UploadCloud size={17} aria-hidden="true" />
-            导入 NOAA 数据
+            {pending ? "正在提交导入任务…" : "导入 NOAA 数据"}
           </button>
         }
       />
-      {message && <Notice tone="success">{message}</Notice>}
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
       {error != null && !open && <ErrorNotice error={error} />}
-      <div className="source-summary">
+      {pending && !open && (
+        <Loading text="正在提交导入任务，关闭窗口不会取消此次提交" />
+      )}
+      <div className="source-summary analysis-source-summary">
         <div className="source-product">
           <span className="source-logo">
             <WavesLogo />
@@ -145,7 +176,7 @@ export default function SourcesPage() {
             <h2>
               NOAA OISST <span>v2.1</span>
             </h2>
-            <p>高分辨率海表温度最优插值分析</p>
+            <p>每日海表温度网格分析，保留来源与导入证据。</p>
           </div>
           <a
             href="https://www.ncei.noaa.gov/products/optimum-interpolation-sst"
@@ -245,9 +276,11 @@ export default function SourcesPage() {
           <button
             className="button secondary small"
             onClick={() => void imports.refetch()}
+            disabled={imports.isFetching}
+            aria-busy={imports.isFetching}
           >
             <RefreshCw size={15} aria-hidden="true" />
-            刷新
+            {imports.isFetching ? "正在刷新…" : "刷新记录"}
           </button>
         }
       >
@@ -292,7 +325,7 @@ export default function SourcesPage() {
                     <td>
                       <button
                         className="table-link"
-                        onClick={() => setDetail(run)}
+                        onClick={() => setSelectedDetail(run)}
                       >
                         溯源
                         <ArrowUpRight size={14} aria-hidden="true" />
@@ -407,21 +440,25 @@ export default function SourcesPage() {
               </select>
             </Field>
             {error != null && <ErrorNotice error={error} />}
+            {pending && (
+              <Loading text="正在提交导入任务，等待接口返回任务编号" />
+            )}
             <div className="modal-actions">
               <button
                 type="button"
                 className="button secondary"
                 onClick={() => setOpen(false)}
+                disabled={pending}
               >
                 取消
               </button>
-              <button className="button primary" disabled={pending}>
-                {pending ? (
-                  <RefreshCw className="spin" size={16} aria-hidden="true" />
-                ) : (
-                  <FileDown size={16} aria-hidden="true" />
-                )}
-                {pending ? "提交中…" : "提交导入任务"}
+              <button
+                className="button primary"
+                disabled={pending}
+                aria-busy={pending}
+              >
+                <FileDown size={16} aria-hidden="true" />
+                {pending ? "正在获取任务编号…" : "提交导入任务"}
               </button>
             </div>
           </form>
@@ -430,9 +467,31 @@ export default function SourcesPage() {
       {detail && (
         <Modal
           title={`导入任务 #${detail.id} · 来源证据`}
-          onClose={() => setDetail(null)}
+          onClose={() => setSelectedDetail(null)}
           wide
         >
+          <div className="analysis-detail-status" aria-live="polite">
+            <div>
+              <span className="eyebrow">导入运行状态</span>
+              <Tag value={detail.status} />
+            </div>
+            <p>
+              {!currentDetail
+                ? "此任务不在当前列表页，以下保留最近读取的记录。返回所属列表页后可继续刷新状态。"
+                : imports.isError
+                  ? "刷新失败，以下保留最近读取的记录。请重试后核实任务状态。"
+                  : detail.status === "pending" || detail.status === "running"
+                    ? "任务仍在处理中，详情随当前列表每 3 秒更新。"
+                    : detail.status === "completed"
+                      ? "任务已完成，新增记录、重复记录与原始来源如下。"
+                      : detail.status === "failed"
+                        ? "任务未完成，请查看失败原因与已保留的来源证据。"
+                        : "请根据接口返回的运行状态核实任务结果。"}
+            </p>
+          </div>
+          {imports.isError && (
+            <ErrorNotice error={imports.error} retry={imports.refetch} />
+          )}
           <div className="detail-grid">
             <div>
               <span>运行状态</span>
@@ -459,7 +518,8 @@ export default function SourcesPage() {
             <div>
               <span>新增 / 跳过</span>
               <strong>
-                {detail.records_imported} / {detail.records_skipped}
+                {number(detail.records_imported, 0)} /{" "}
+                {number(detail.records_skipped, 0)}
               </strong>
             </div>
           </div>
@@ -473,7 +533,7 @@ export default function SourcesPage() {
           <div className="modal-actions">
             <button
               className="button secondary"
-              onClick={() => setDetail(null)}
+              onClick={() => setSelectedDetail(null)}
             >
               关闭
             </button>
