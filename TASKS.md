@@ -55,13 +55,13 @@
 
 ### T-005 冻结答辩保底版本并保存交付物
 
-- 状态：todo
+- 状态：doing
 - 目标：在用户确认后提交本阶段修改，创建可回退 Tag，并明确 11 月演示稿的提交或打包方式。
 - 验收：工作区无遗漏的已跟踪改动；Tag 指向通过全量门禁的提交；PPTX/PDF/录像有独立备份。
 - 影响面（文件 / 接口）：Git 分支、Tag、交付目录。
 - 回滚：保留上一提交作为回退点。
 - 依赖：用户确认提交范围与交付方式。
-- 备注：当前分支已有未追踪演示材料，提交前必须区分源代码与演示成品。
+- 备注：2026-12-07 已完成两次提交并推送到 `origin/codex/progress-deck-20261110`（`39bdf2e` 系统/文档/证据，`fe59759` 演示稿）；Tag 与最终冻结仍未创建。
 
 ### T-006 补全报告个人信息与答辩录像
 
@@ -421,4 +421,14 @@
 - 影响面（文件 / 接口）：`services/job_manager.py`、`worker.py`、`ocean_data.py`、`incremental.py`、`forecasting.py`、`forecast_evaluation.py`、`marine_heatwave_service.py`、`api/science.py`、`api/data.py`、`alembic/versions/b9...`、对应测试与文档。
 - 回滚：保留当前工作树；不得回退已完成业务run保护、水位完整性证明或提交前租约校验。
 - 依赖：T-038、T-039。
-- 备注：后端192项pytest、前端54项Vitest、Ruff、Alembic check、TypeScript、Vite build、Prettier通过；backend/worker/web重建后四服务healthy。真实MHW重评173/173、0降级、2,546事件；浏览器10项工作流、七页桌面与390px 0横溢、0脚本错误，CSV 1,211行。报告PDF由24页重排为23页。最终空卷E2E、个人信息、录像、T-005冻结仍待完成。
+- 备注：后端192项pytest、前端54项Vitest、Ruff、Alembic check、TypeScript、Vite build、Prettier通过；backend/worker/web重建后四服务healthy。真实MHW重评173/173、0降级、2,546事件；浏览器10项工作流、七页桌面与390px 0横溢、0脚本错误，CSV 1,211行。报告PDF由24页重排为23页。最终空卷E2E见T-041；个人信息、录像、T-005 Tag仍待完成。
+
+### T-041 最终空命名卷端到端闭环
+
+- 状态：done
+- 目标：在独立 Compose project 和全新命名卷上完成冷启动、迁移、真实三年导入、2026 七天增量、173 格全海域回测、30 年气候态/热浪、Haversine、worker 强杀接管、安全探针、备份恢复与浏览器回归。
+- 验收：四服务 healthy；190,819 行/1,103 日；173/173 回测 0 失败；63,318 行气候态、2,546 事件、0 降级；API/reader 安全探针通过；pg_dump/pg_restore 全指标一致；七页桌面与 390px 0 横溢、0 脚本错误。
+- 影响面（文件 / 接口）：`docs/evidence/final-empty-volume-e2e.json`、`docs/evidence/final-empty-volume-browser.json`、`scripts/browser-smoke.cjs`、README/verification/traceability/PROGRESS。
+- 回滚：保留当前演示栈和 `ocean-sentinel_pgdata`；E2E 使用独立 project `ocean-sentinel-e2e-20261207`，可单独 `docker compose -p ... down -v` 清理。
+- 依赖：T-040、Docker Engine、NOAA/NOC 网络源、本机 Edge + Playwright。
+- 备注：含镜像构建 65.861 秒；真实导入 210.964 秒；增量 15.158 秒；horizon=3 回测 911.887 秒；MHW 1.556 秒；worker 在 56/173 格时 SIGKILL，租约到期后 attempt=2 接管，最终 173/173、0 重复；最终 dump 3,197,724 字节、SHA-256 `f92b9019…`，恢复后全部计数一致。未调用 DeepSeek；未做断电级持久性或并发吞吐基准。

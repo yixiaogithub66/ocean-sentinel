@@ -1,0 +1,294 @@
+{
+  "recorded_at": "2026-12-07T08:15:00Z",
+  "scope": "Final empty named-volume end-to-end: cold start, real NOAA import, incremental sync, full-grid forecast, 30-year climatology/MHW, Haversine, worker fault recovery, security probes, backup/restore and browser smoke.",
+  "environment": {
+    "mode": "Docker Compose, isolated project",
+    "project": "ocean-sentinel-e2e-20261207",
+    "compose_files": [
+      "compose.yaml",
+      ".local/compose-e2e.override.yaml"
+    ],
+    "host_ports": {
+      "api": "127.0.0.1:18000",
+      "web": "127.0.0.1:15173"
+    },
+    "named_volumes": {
+      "database": "ocean-sentinel-e2e-20261207_pgdata",
+      "ocean_cache": "ocean-sentinel-e2e-20261207_ocean-cache"
+    },
+    "docker_engine": "29.8.0",
+    "docker_compose": "5.5.1",
+    "postgresql": "17.12",
+    "code_commit": "fe59759",
+    "alembic_head": "g4d5e6f7a8b9",
+    "dataset_kind": "NOAA OISST v2.1 gridded analysis cells; not physical measuring stations"
+  },
+  "cold_start": {
+    "empty_named_volumes": true,
+    "image_build_included": true,
+    "all_four_services_healthy": true,
+    "elapsed_seconds": 65.861,
+    "initial_database": {
+      "observations": 0,
+      "monitoring_points": 0,
+      "climatology_baselines": 0,
+      "mhw_events": 0,
+      "security_views": 7,
+      "alembic_head": "g4d5e6f7a8b9"
+    },
+    "admin_login": {
+      "username": "admin",
+      "role": "admin"
+    }
+  },
+  "real_import": {
+    "job_id": 1,
+    "run_id": 1,
+    "status": "completed",
+    "attempt_count": 1,
+    "start_date": "2023-01-01",
+    "end_date": "2025-12-31",
+    "started_at": "2026-12-07T07:38:29.391996Z",
+    "finished_at": "2026-12-07T07:41:59.407276Z",
+    "elapsed_seconds": 210.964,
+    "records_imported": 189608,
+    "records_skipped": 106312,
+    "observations": 189608,
+    "distinct_days": 1096,
+    "active_analysis_points": 173,
+    "sst_sum": 5014662.7687,
+    "watermark_initialized_to": "2025-12-31",
+    "source_years": {
+      "2023": "bd67fa171cc3fe99879568f218478887f61d530914cd4f6343a1e4be6eba4c44",
+      "2024": "1ad1458f08ed24baa4256d5dc82333df5e1f912492ea0a2c17d8c4fd17465caf",
+      "2025": "0b14e5ce98543ca92b6345bea8e5e083b39f1b1373d8fadda9b261966de69ea4"
+    }
+  },
+  "incremental_sync": {
+    "job_id": 2,
+    "run_id": 2,
+    "status": "completed",
+    "attempt_count": 1,
+    "through_date": "2026-01-07",
+    "missing_dates": [
+      "2026-01-01",
+      "2026-01-02",
+      "2026-01-03",
+      "2026-01-04",
+      "2026-01-05",
+      "2026-01-06",
+      "2026-01-07"
+    ],
+    "started_at": "2026-12-07T07:42:48.330432Z",
+    "finished_at": "2026-12-07T07:43:01.191563Z",
+    "elapsed_seconds": 15.158,
+    "records_imported": 1211,
+    "records_skipped": 679,
+    "watermark_after": "2026-01-07",
+    "total_observations": 190819,
+    "total_distinct_days": 1103,
+    "sst_sum": 5044025.3987
+  },
+  "forecast_eval_h3": {
+    "eval_run_id": 1,
+    "job_id": 3,
+    "status": "completed",
+    "horizon": 3,
+    "requested_points": 173,
+    "completed_points": 173,
+    "failed_points": 0,
+    "worker_processes": 4,
+    "created_at": "2026-12-07T07:43:52.905073Z",
+    "finished_at": "2026-12-07T07:59:08.964236Z",
+    "elapsed_seconds": 911.887,
+    "data_cutoff": "2026-01-07",
+    "observation_count": 190819,
+    "snapshot_sha256": "758b6cecd9cbcbc8ba0259764340b6db6f907f20b69c1cecc041ba37baf9eb19",
+    "metrics": {
+      "selected_mae_mean": 0.191312,
+      "baseline_mae_mean": 0.207756,
+      "model_mae_mean": 0.190071,
+      "selected_mae_median": 0.175694,
+      "selected_mae_min": 0.097031,
+      "selected_mae_max": 0.391036,
+      "skill_mean": 0.057561,
+      "beats_baseline_rate": 0.710983,
+      "aggregation": "unweighted mean across completed cells; not area-weighted"
+    },
+    "cell_count": 173
+  },
+  "climatology_and_mhw": {
+    "baseline_id": 1,
+    "baseline_name": "NOAA OISSTv2.1 Hobday Daily Climatology 1991-2020 (NOC derived; Ocean Sentinel 173 cells)",
+    "baseline_years": 30,
+    "is_standard_30y": true,
+    "point_count": 173,
+    "day_count": 366,
+    "row_count": 63318,
+    "sha256": "1d743e6ee83285ce48efc58ba8cda00f016adb87e4d727f99707ee94896aa845",
+    "import_elapsed_seconds": 2.817,
+    "imported_at": "2026-12-07T08:00:44.369915Z",
+    "evaluation_elapsed_seconds": 1.556,
+    "evaluated_points": 173,
+    "no_observation_points": 0,
+    "degraded_points": 0,
+    "events_created": 2546,
+    "event_count_after": 2546,
+    "v_mhw_events_rows": 2546,
+    "duration_days_min": 5,
+    "duration_days_max": 201,
+    "coverage_start": "2023-01-01",
+    "coverage_end": "2026-01-07",
+    "data_cutoff": "2026-01-07",
+    "stale_days": 334,
+    "source_classification": "Third-party NOC-derived Hobday daily climatology from NOAA OISST v2.1; not an original NOAA daily file and not an independent recomputation."
+  },
+  "spatial": {
+    "haversine_known_distance_km": 111.1950802335329,
+    "api_radius_filter": {
+      "center_lat": 29.125,
+      "center_lon": 123.125,
+      "radius_km": 200.0,
+      "point_count": 2,
+      "point_ids": [
+        140,
+        141
+      ],
+      "latest_date": "2026-01-07",
+      "distance_method": "ocean_haversine_km; spherical WGS84 mean Earth radius"
+    },
+    "reader_view_counts": {
+      "v_forecast_grid_summary": 346,
+      "v_mhw_events": 2546
+    }
+  },
+  "security_probes": {
+    "api_guard": {
+      "safe_view": {
+        "http_status": 200,
+        "row_count": 1,
+        "provider": "manual"
+      },
+      "users_table": {
+        "http_status": 400,
+        "detail": "数据源不在允许列表中：users"
+      },
+      "worker_jobs_table": {
+        "http_status": 400,
+        "detail": "数据源不在允许列表中：worker_jobs"
+      },
+      "write_sql": {
+        "http_status": 400,
+        "detail": "仅允许 SELECT 或只读集合查询"
+      },
+      "pg_read_file": {
+        "http_status": 400,
+        "detail": "函数未获授权：PG_READ_FILE"
+      },
+      "pg_sleep": {
+        "http_status": 400,
+        "detail": "函数未获授权：PG_SLEEP"
+      }
+    },
+    "readonly_database_role": {
+      "safe_view_count": {
+        "sqlstate": "OK",
+        "rows": 190819
+      },
+      "users_table": {
+        "sqlstate": "42501",
+        "elapsed_ms": 283.4
+      },
+      "worker_jobs_table": {
+        "sqlstate": "42501",
+        "elapsed_ms": 236.0
+      },
+      "delete_statement": {
+        "sqlstate": "25006",
+        "elapsed_ms": 265.8
+      },
+      "statement_timeout": {
+        "sqlstate": "57014",
+        "elapsed_ms": 5247.3
+      }
+    }
+  },
+  "worker_fault_recovery": {
+    "eval_run_id": 2,
+    "job_id": 4,
+    "horizon": 1,
+    "before_kill": {
+      "status": "running",
+      "completed_points": 56,
+      "requested_points": 173,
+      "job_attempt_count": 1,
+      "job_lease_expires_at": "2026-12-07T08:08:46.719663Z"
+    },
+    "kill": {
+      "command": "docker compose ... kill -s SIGKILL worker",
+      "exit_code": 0,
+      "elapsed_seconds": 0.853
+    },
+    "after_10_seconds": {
+      "status": "running",
+      "completed_points": 56,
+      "job_attempt_count": 1
+    },
+    "after_lease_expiry": {
+      "status": "running",
+      "completed_points": 56,
+      "job_attempt_count": 1,
+      "lease_expires_at": "2026-12-07T08:08:46.719663Z"
+    },
+    "restart": {
+      "command": "docker compose ... up -d worker",
+      "exit_code": 0,
+      "elapsed_seconds": 1.617
+    },
+    "final": {
+      "status": "completed",
+      "completed_points": 173,
+      "requested_points": 173,
+      "failed_points": 0,
+      "job_attempt_count": 2,
+      "finished_at": "2026-12-07T08:12:35.566213Z",
+      "elapsed_seconds": 214.596,
+      "database_runs": 173,
+      "database_distinct_points": 173,
+      "database_forecasts": 173,
+      "duplicate_rows": 0
+    }
+  },
+  "backup_restore": {
+    "format": "pg_dump custom",
+    "dump_bytes": 3197724,
+    "dump_sha256": "f92b9019cc6468620ed88853120ca9933ef29f561818ba2357a8f51d23450f0c",
+    "source": "obs=190819|days=1103|min=2023-01-01|max=2026-01-07|sst=5044025.3987; jobs=4; imports=2; eval_runs=2; forecast_runs=346; forecasts=692; cell_metrics=346; mhw=2546; clim=63318; migration=g4d5e6f7a8b9",
+    "restored": "obs=190819|days=1103|min=2023-01-01|max=2026-01-07|sst=5044025.3987; jobs=4; imports=2; eval_runs=2; forecast_runs=346; forecasts=692; cell_metrics=346; mhw=2546; clim=63318; migration=g4d5e6f7a8b9",
+    "restore_exit_code": 0,
+    "temporary_database_removed": true,
+    "elapsed_seconds": 3.556
+  },
+  "browser": {
+    "evidence_file": "docs/evidence/final-empty-volume-browser.json",
+    "captured_at": "2026-12-07T08:13:19.466Z",
+    "checks": 10,
+    "desktop_routes": 7,
+    "desktop_horizontal_overflow": 0,
+    "mobile_checks": 7,
+    "mobile_horizontal_overflow": 0,
+    "console_errors": 0,
+    "safe_sql_result": 190819,
+    "mhw_event_count": 2546,
+    "csv_export_rows": 1211,
+    "csv_export_bytes": 138224
+  },
+  "limitations": [
+    "The climatology is a third-party NOC-derived Hobday product, not an original NOAA daily file; upstream percentiles were not independently recomputed.",
+    "Forecast MAE is an unweighted mean over 173 completed analysis cells, not an area-weighted ocean mean.",
+    "Haversine uses a spherical mean Earth radius and is not an ellipsoidal geodesic or PostGIS geometry operation.",
+    "The observation window ends on 2026-01-07 and is 334 days stale relative to 2026-12-07; events at the window boundary cannot be extrapolated.",
+    "The E2E used the configured NOAA HTTPS sources and the local NOC-derived climatology CSV; it did not make a new DeepSeek model call.",
+    "The worker fault test proves lease recovery for this run; it is not a power-loss or multi-worker throughput benchmark."
+  ]
+}

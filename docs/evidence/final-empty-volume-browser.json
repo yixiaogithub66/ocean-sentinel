@@ -1,0 +1,105 @@
+{
+  "captured_at": "2026-12-07T08:13:19.466Z",
+  "expected": {
+    "latest_date": "2026-01-07",
+    "observation_count": "190819",
+    "mhw_event_count": "2546"
+  },
+  "checks": [
+    {
+      "workflow": "login_and_real_dashboard",
+      "passed": true
+    },
+    {
+      "route": "observations",
+      "heading": [
+        "观测数据"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "route": "alerts",
+      "heading": [
+        "异常监测"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "route": "forecasts",
+      "heading": [
+        "海温预测"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "route": "ai",
+      "heading": [
+        "智能问数"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "route": "sources",
+      "heading": [
+        "数据管理"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "route": "admin",
+      "heading": [
+        "系统管理"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "workflow": "manual_SQL_browser_result",
+      "passed": true
+    },
+    {
+      "workflow": "standard_30y_mhw_events",
+      "passed": true,
+      "event_count": 2546
+    },
+    {
+      "workflow": "csv_export",
+      "passed": true,
+      "bytes": 138224,
+      "http_status": 200,
+      "export_row_count": 1211,
+      "header": "id,point_id,point_name,area_name,observed_on,sst,anomaly,source_id,quality_flag"
+    }
+  ],
+  "console_errors": [],
+  "mobile_checks": [
+    {
+      "route": "dashboard",
+      "horizontal_overflow": false
+    },
+    {
+      "route": "observations",
+      "horizontal_overflow": false
+    },
+    {
+      "route": "alerts",
+      "horizontal_overflow": false
+    },
+    {
+      "route": "forecasts",
+      "horizontal_overflow": false
+    },
+    {
+      "route": "ai",
+      "horizontal_overflow": false
+    },
+    {
+      "route": "sources",
+      "horizontal_overflow": false
+    },
+    {
+      "route": "admin",
+      "horizontal_overflow": false
+    }
+  ],
+  "mobile_overflow": false
+}

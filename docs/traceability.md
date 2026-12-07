@@ -13,7 +13,7 @@
 | 数据库视图与最小信息暴露 | FR-11、DR-07 | `8c71e90ca4bf_semantic_views_and_immutability.py`、`d1a2b3c4e5f6_forecast_grid_evaluation.py`、`f3c4d5e6a7b8_climatology_and_mhw.py`七个安全视图 | `test_safe_views_exclude_user_and_secret_fields`、`test_grid_summary_view_exposes_completed_cell_metrics`；reader读取视图成功、拒绝`users/worker_jobs`见`spatial-haversine.json` |
 | 数据库触发器 | DR-05–06 | 历史坐标与预测一致性两个PL/pgSQL函数/触发器 | `test_historical_point_coordinate_trigger`、`test_forecast_target_date_trigger` |
 | 多表连接与聚合 | FR-02–04、FR-08–09、FR-13 | `api/science.py`；七个v_*视图 | dashboard/series/过滤CSV API集成测试；全海域格点未加权汇总见`test_forecast_evaluation.py`；气候态/热浪见`test_marine_heatwave_service.py` |
-| 事务、并发与故障恢复 | FR-05–06、DR-02 | `services/ocean_data.py`；`services/job_manager.py`；`app/worker.py`；`api/data.py` | 原子导入回滚、失败run保留、唯一去重、`SKIP LOCKED`租约、心跳与重试；`test_jobs.py`覆盖最后一次尝试失租不回写已完成run，导入/增量/单格预测在提交前执行`LeaseLostError` fencing；多API实例和API重启实测见`docs/evidence/container-e2e.json`，`83627111`保护最后管理员 |
+| 事务、并发与故障恢复 | FR-05–06、DR-02 | `services/ocean_data.py`；`services/job_manager.py`；`app/worker.py`；`api/data.py` | 原子导入回滚、失败run保留、唯一去重、`SKIP LOCKED`租约、心跳与重试；`test_jobs.py`覆盖最后一次尝试失租不回写已完成run，导入/增量/单格预测在提交前执行`LeaseLostError` fencing；真实 worker 在 56/173 格 SIGKILL 后 attempt=2 接管、173/173、0 重复，见`final-empty-volume-e2e.json`；多API实例和API重启见`container-e2e.json` |
 | 真实资料采集与来源追溯 | FR-05、DR-02 | `services/ocean_data.py`、`services/incremental.py`、`scripts/fetch_noaa.py`、ImportRun.provenance | `test_postgres_import_is_idempotent_and_preserves_provenance`、增量完整性/断网/修订测试；真实下载清单及checksum见verification和incremental-sync.json |
 | 增量水位、成熟度与修订 | Q-07、FR-05 | `services/incremental.py`、`models.py`、`api/data.py`、`app/worker.py` | `test_incremental.py`、`test_climatology.py`；覆盖首日完整末日缺点、后缀导入不初始化、失败不推进水位；真实7天2026样本、重复同步与单日复核见`docs/evidence/incremental-sync.json` |
 | CRUD与业务规则 | FR-03、FR-07、FR-12 | `api/admin.py`、`api/science.py`、Pydantic schemas | 用户生命周期、规则创建、点位不可改历史坐标、审计快照测试 |
@@ -25,7 +25,7 @@
 | 气候态导入与海洋热浪 | FR-13、DR-08、Q-09 | `scripts/build_hobday_climatology.py`、`services/climatology.py`、`services/marine_heatwaves.py`、`services/marine_heatwave_service.py`、三张新表、`v_mhw_events` | 完整/短样本校验、Hobday边界、降级零事件、导入事务与API隔离见`test_climatology*.py`、`test_marine_heatwaves.py`；真实 1991–2020 基线、63,318 行和 2,546 个事件见`climatology-mhw.json` |
 | 球面距离与半径筛选 | FR-14、DR-09、Q-10 | `g4d5e6f7a8b9_ocean_haversine.py`、`api/science.py`、`sql_guard.py`、`frontend/src/SpatialFilter.tsx` | Haversine已知距离、IMMUTABLE/STRICT属性、半径API与部分参数422见`test_spatial_query.py`；真实精度/性能/权限见`spatial-haversine.json` |
 | 前后端完整应用 | FR-01–14、Q-04 | `frontend/`、`backend/app/main.py` | 后端192项pytest、前端54项Vitest、TypeScript、生产build通过；2026-12-07真实Edge回归覆盖七页、390px七页、安全SQL、2,546条标准热浪和1,211行CSV，见`browser-verification.json`；2026-10-26历史快照另存 |
-| 部署、复现与课程交付 | Q-01、Q-05–06 | README、启动脚本、依赖锁、迁移、报告 | 干净环境启动步骤、实际版本/命令与已知限制见verification |
+| 部署、复现与课程交付 | Q-01、Q-05–06 | README、启动脚本、依赖锁、迁移、报告 | 独立 project/全新命名卷完成冷启动、真实导入、增量、173格回测、2,546事件、强杀接管、安全探针、pg_dump/pg_restore 和七页浏览器回归；见`final-empty-volume-e2e.json`、`final-empty-volume-browser.json` 与 verification |
 
 ## 自动化证据范围
 

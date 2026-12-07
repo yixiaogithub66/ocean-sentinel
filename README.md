@@ -113,7 +113,7 @@ npx.cmd prettier --check src
 
 备份保存在忽略的 `.local/backups`，自选路径必须使用同样被Git忽略的 `.dump` 或 `.backup` 后缀。恢复验证创建新的临时数据库，核对行数、日期和温度总和后移除临时库，不覆盖正式库。`--with-deepseek` 会实际调用已配置接口。
 
-另提供 `docker compose up --build -d` 路径，使用独立 Docker 卷，包含 database、backend、worker 和 web 四服务。2026-12-06 的阶段2历史端到端基线为：空卷冷启动至四服务健康 25.373 秒，三年 NOAA 导入 189,608 行/1,096 天/173 网格，示范格点 `selected_mae=0.308043°C`；API 重启期间 worker 任务继续完成，安全拒绝和备份恢复均有记录。阶段4–6 后已重新构建 web 并确认四服务 healthy。原始结果见 [容器端到端证据](docs/evidence/container-e2e.json)、[全海域评估与续跑证据](docs/evidence/forecast-grid-eval.json)、[空间回归证据](docs/evidence/spatial-haversine.json) 和 [气候态与热浪证据](docs/evidence/climatology-mhw.json)。关闭容器栈用 `docker compose down`，命名卷会保留资料。
+另提供 `docker compose up --build -d` 路径，使用独立 Docker 卷，包含 database、backend、worker 和 web 四服务。2026-12-07 已在独立 project `ocean-sentinel-e2e-20261207` 和全新命名卷完成最终闭环：含镜像构建 65.861 秒四服务 healthy；真实导入 189,608 行后增量到 190,819 行/1,103 日；173/173 格 `horizon=3` 回测 0 失败；导入 63,318 行气候态并生成 2,546 个标准热浪事件；Haversine、安全探针、worker 强杀 attempt=2 接管、pg_dump/pg_restore 和七页浏览器回归均通过。原始结果见 [最终空卷 E2E](docs/evidence/final-empty-volume-e2e.json) 和 [最终浏览器证据](docs/evidence/final-empty-volume-browser.json)；阶段2历史基线仍保留在 [容器端到端证据](docs/evidence/container-e2e.json)。关闭容器栈用 `docker compose down`，命名卷会保留资料。
 
 ## 课程交付文档
 
