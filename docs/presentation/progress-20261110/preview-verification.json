@@ -1,0 +1,72 @@
+{
+  "errors": [],
+  "external": [],
+  "report": [
+    {
+      "direction": 1,
+      "page": 1,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true
+    },
+    {
+      "direction": 1,
+      "page": 2,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true
+    },
+    {
+      "direction": 1,
+      "phone": {
+        "width": 390,
+        "height": 219.375,
+        "overflow": false
+      }
+    },
+    {
+      "direction": 2,
+      "page": 1,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true
+    },
+    {
+      "direction": 2,
+      "page": 2,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true
+    },
+    {
+      "direction": 2,
+      "phone": {
+        "width": 390,
+        "height": 219.375,
+        "overflow": false
+      }
+    },
+    {
+      "direction": 3,
+      "page": 1,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true
+    },
+    {
+      "direction": 3,
+      "page": 2,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true
+    },
+    {
+      "direction": 3,
+      "phone": {
+        "width": 390,
+        "height": 219.375,
+        "overflow": false
+      }
+    }
+  ]
+}

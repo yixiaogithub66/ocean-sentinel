@@ -1,0 +1,102 @@
+[
+  {
+    "page": 1,
+    "size_pt": [
+      1440.0,
+      810.0
+    ],
+    "text_chars": 205,
+    "missing_characters": {},
+    "reading_order_fragment_differences": []
+  },
+  {
+    "page": 2,
+    "size_pt": [
+      1440.0,
+      810.0
+    ],
+    "text_chars": 135,
+    "missing_characters": {},
+    "reading_order_fragment_differences": []
+  },
+  {
+    "page": 3,
+    "size_pt": [
+      1440.0,
+      810.0
+    ],
+    "text_chars": 326,
+    "missing_characters": {},
+    "reading_order_fragment_differences": []
+  },
+  {
+    "page": 4,
+    "size_pt": [
+      1440.0,
+      810.0
+    ],
+    "text_chars": 411,
+    "missing_characters": {},
+    "reading_order_fragment_differences": []
+  },
+  {
+    "page": 5,
+    "size_pt": [
+      1440.0,
+      810.0
+    ],
+    "text_chars": 306,
+    "missing_characters": {},
+    "reading_order_fragment_differences": []
+  },
+  {
+    "page": 6,
+    "size_pt": [
+      1440.0,
+      810.0
+    ],
+    "text_chars": 411,
+    "missing_characters": {},
+    "reading_order_fragment_differences": []
+  },
+  {
+    "page": 7,
+    "size_pt": [
+      1440.0,
+      810.0
+    ],
+    "text_chars": 289,
+    "missing_characters": {},
+    "reading_order_fragment_differences": []
+  },
+  {
+    "page": 8,
+    "size_pt": [
+      1440.0,
+      810.0
+    ],
+    "text_chars": 405,
+    "missing_characters": {},
+    "reading_order_fragment_differences": []
+  },
+  {
+    "page": 9,
+    "size_pt": [
+      1440.0,
+      810.0
+    ],
+    "text_chars": 303,
+    "missing_characters": {},
+    "reading_order_fragment_differences": []
+  },
+  {
+    "page": 10,
+    "size_pt": [
+      1440.0,
+      810.0
+    ],
+    "text_chars": 0,
+    "missing_characters": {},
+    "reading_order_fragment_differences": []
+  }
+]

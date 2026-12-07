@@ -1,0 +1,77 @@
+{
+  "pages": [
+    {
+      "page": 1,
+      "text_shapes": 13,
+      "pictures": 2,
+      "missing_text": []
+    },
+    {
+      "page": 2,
+      "text_shapes": 11,
+      "pictures": 2,
+      "missing_text": []
+    },
+    {
+      "page": 3,
+      "text_shapes": 24,
+      "pictures": 2,
+      "missing_text": []
+    },
+    {
+      "page": 4,
+      "text_shapes": 16,
+      "pictures": 1,
+      "missing_text": []
+    },
+    {
+      "page": 5,
+      "text_shapes": 19,
+      "pictures": 1,
+      "missing_text": []
+    },
+    {
+      "page": 6,
+      "text_shapes": 31,
+      "pictures": 2,
+      "missing_text": []
+    },
+    {
+      "page": 7,
+      "text_shapes": 17,
+      "pictures": 2,
+      "missing_text": []
+    },
+    {
+      "page": 8,
+      "text_shapes": 16,
+      "pictures": 1,
+      "missing_text": []
+    },
+    {
+      "page": 9,
+      "text_shapes": 16,
+      "pictures": 1,
+      "missing_text": []
+    },
+    {
+      "page": 10,
+      "text_shapes": 0,
+      "pictures": 1,
+      "missing_text": []
+    }
+  ],
+  "notes_count": 10,
+  "embedded_fonts": [
+    "ppt/fonts/font1.fntdata",
+    "ppt/fonts/font2.fntdata",
+    "ppt/fonts/font3.fntdata",
+    "ppt/fonts/font4.fntdata"
+  ],
+  "visible_parts_unchanged_after_notes": true,
+  "original_research_image_exact_bytes": [
+    "ppt/media/image9.png"
+  ],
+  "slide_count": 10,
+  "aspect_ratio": 1.7777777777777777
+}

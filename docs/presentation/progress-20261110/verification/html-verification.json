@@ -1,0 +1,84 @@
+{
+  "errors": [],
+  "external": [],
+  "navigation": true,
+  "restores": true,
+  "editing": true,
+  "phone": {
+    "width": 390,
+    "height": 219.375,
+    "overflow": false
+  },
+  "report": [
+    {
+      "page": 1,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true,
+      "text": "海温智测  Ocean Sentinel\n海温智测\n一套面向真实海温资料的\n本地监测与分析系统。\n189,608\n条已导入记录\n173 个分析格心\n2023—2025 · 连续1,096日\n一条真实时间序列：29.125°N，123.125°E / 海温 °C\n20\n24\n28\n2025-10-03\n2025-12-31\n数据库系统原理课程设计    2026年11月    |    应用系统开发进展"
+    },
+    {
+      "page": 2,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true,
+      "text": "海温智测  Ocean Sentinel\n查看、分析与管理，各有位置。\n7\n个业务页面\n三种访问角色\n查看者\n查看海温与已有分析结果\n分析员\n处理异常、预测与问数\n管理员\n管理用户、规则与资料\n2026-11-08真实界面；操作权限由API统一校验。"
+    },
+    {
+      "page": 3,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true,
+      "text": "海温智测  Ocean Sentinel\n真实资料，是所有分析的起点。\nNOAA OISST v2.1 · 日尺度 0.25° 网格分析资料\n110°E\n120°E\n130°E\n140°E\n10°N\n20°N\n30°N\n40°N\n173 个海洋分析格心\n原始网格每 8 格取样一次，间隔 2°；\n图中每个点对应一个分析单元。\n2023—2025\n连续 1,096 日 · 共 189,608 条记录\n资料末日为 2025-12-31。\n分析格心 ≠ 实体测站\n≤5\n10\n15\n20\n25\n30\n°C\n图：2025-12-31 格心海温（经纬度示意）；海岸线：Natural Earth。资料证据：2026-10-26。"
+    },
+    {
+      "page": 4,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true,
+      "text": "海温智测  Ocean Sentinel\n数据库连接资料、分析与责任。\n本地 React 工作台 → FastAPI 服务 → PostgreSQL 权威存储\n12 张关系表\n5 个科学语义视图\n2 个一致性触发器\n资料与观测\nsea_areas · monitoring_points\ndata_sources · import_runs\nobservations\n海域 → 格心 → 观测\n来源与批次保留追溯关系\n分析与派生\nalert_rules · alerts\nforecast_runs · forecasts\n规则 → 告警\n训练运行 → 逐日预测\n身份与审计\nusers\nquery_logs · audit_logs\n账户 → 角色与操作\n查询与管理行为留痕\nAlembic 显式建库；外键、CHECK / UNIQUE、事务与复合索引协同约束。观测与预测分表保存。"
+    },
+    {
+      "page": 5,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true,
+      "text": "海温智测  Ocean Sentinel\n资料可追溯，重复导入不增量。\n下载、校验、写入与告警派生，纳入同一条可检查的数据链。\n01\n取得资料\n公开 NOAA NetCDF\n记录来源与时间范围\n02\n校验与取样\n过滤陆地和缺测\n校验字段与坐标\n03\n原子入库\n业务唯一键去重\n失败则回滚本次写入\n04\n派生与审计\n生成阈值告警\n保存导入批次与证据\n0\n条新增记录\n同一天重复导入实测\n173 条有效资料被识别为重复\n97 个陆地 / 缺测位置被跳过\n2026-10-26 实测：重复日共 270 个候选格心，270 项跳过；首次三年资料导入耗时约 99.005 秒。"
+    },
+    {
+      "page": 6,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true,
+      "text": "海温智测  Ocean Sentinel\n发现异常，也说明预测的依据。\n阈值规则产生并管理告警；预测提供 1—3 日统计外推及持久性基线。\n示范格心 29.125°N，123.125°E · °C\n18\n20\n22\n24\n26\n12-02\n12-17\n12-31\n01-03\n真实资料\n预测及名义 90% 区间\n留出测试集 MAE / °C\n预测步长\n模型\n基线\n1 日\n0.145\n0.175\n2 日\n0.349\n0.386\n3 日\n0.430\n0.493\n按时间 60% / 20% / 20% 划分\n每 7 日滚动起点，逐次扩窗重训\n模型与区间仅用验证集选择\n预测起点为资料末日 2025-12-31；表中为单格心、各 32 个测试起点的结果。\n2026-10-26 证据；模型：HGB 增量回归。1/2/3 日测试区间覆盖率：93.75% / 84.38% / 84.38%。"
+    },
+    {
+      "page": 7,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true,
+      "text": "海温智测  Ocean Sentinel\n智能问数，先经过可检查的边界。\nDeepSeek 生成候选 SQL；应用校验通过后，数据库以独立只读角色执行。\n真实操作：安全 SQL 统计已入库观测总量\n1\n限制可见结构\n仅开放 5 个科学语义视图\n2\n校验候选 SQL\nAST、CTE 作用域与函数白名单\n3\n限定执行权限\nocean_reader + 只读事务\n4\n控制资源并记录\n5 秒超时、500 行上限、查询审计\n截图：2026-11-08 手动 SQL；DeepSeek 成功联调证据：2026-10-26。未配置密钥时明确报错，手动 SQL 可用。"
+    },
+    {
+      "page": 8,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true,
+      "text": "海温智测  Ocean Sentinel\n可验证的进展，分别标明证据日期。\n功能检查、真实数据库和性能实验，共同说明当前实现。\n2026-11-08 · 最新前端\n26\n项测试通过\n类型检查与生产构建通过\n七页桌面 / 手机检查；安全 SQL 计数 189,608。\n2026-10-26 · 后端与真实服务\n95\n项后端测试通过\n导入、科学协议、SQL 安全\n另有真实 DeepSeek 联调与数据库恢复验证。\n索引查询：0.076 ms\n单格心最近 90 日查询，7 次预热运行；\n关闭索引访问的对照为 68.662 ms。\n接口 p95：192.03 ms\n20 次鉴权请求、4 线程；中位数 88.76 ms。\n恢复后行数、日期范围与海温校验和一致。\n性能数据均来自 2026-10-26 的本机特定负载；不外推为部署环境指标。2026-11-10 本轮仅复核材料。"
+    },
+    {
+      "page": 9,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true,
+      "text": "海温智测  Ocean Sentinel\n核心应用已贯通，下一步扩大验证。\n截至本次材料整理，系统开发已形成可运行、可检查、可讲解的完整链路。\n已完成\n真实资料与数据库\n三年资料入库；约束、索引、迁移与恢复证据齐备。\n分析与权限\n监测、告警、短期预测和安全问数；三类角色边界。\n界面与交付\n七页中文界面及响应式检查；报告、演示与运行说明。\n接下来\n扩大回测覆盖\n增加格心与季节的基线对照，\n检查区间覆盖率是否稳定。\n更新资料与发布复验\n扩展至更新日期并复验全链路；\n同步批量导入口径与回归脚本。\n“接下来”属于待办，不计入本次已完成功能。下一页为用户提供的前沿调研进展原图。"
+    },
+    {
+      "page": 10,
+      "outOfBounds": [],
+      "textBoxOverlaps": [],
+      "images": true,
+      "text": ""
+    }
+  ]
+}

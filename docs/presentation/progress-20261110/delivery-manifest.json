@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-10",
+  "direction": "B 深海技术简报",
+  "pages": 10,
+  "user_original_image_bytes_preserved": true,
+  "html_ppt_pdf_verified": true,
+  "files": [
+    {
+      "file": "海温智测-11月进展汇报.html",
+      "bytes": 1221420,
+      "sha256": "27855b77c17cff75fb44232a1ab546ed14bd396ae9f33eb6328e8be96a2c18b6"
+    },
+    {
+      "file": "海温智测-11月进展汇报.audited.html",
+      "bytes": 1073824,
+      "sha256": "1d4acaa7191b623a15a5f7964f9f6cc58906a79739ef3ccc64b8ec8cd02e6944"
+    },
+    {
+      "file": "海温智测-11月进展汇报.pptx",
+      "bytes": 1209544,
+      "sha256": "ef7147a96a3ecc45508aed3cb243fc22ba9eb054ff6d779dc0049f25c393e21d"
+    },
+    {
+      "file": "海温智测-11月进展汇报.pdf",
+      "bytes": 612060,
+      "sha256": "fb7d40f60b80a06d5970fb1f03b4dedd47c3113fc044d871fe7faabd42ab0545"
+    }
+  ]
+}
