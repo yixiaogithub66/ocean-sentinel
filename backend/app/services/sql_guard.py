@@ -6,7 +6,15 @@ from sqlglot import exp
 from sqlglot.errors import ParseError
 from sqlglot.optimizer.scope import traverse_scope
 
-ALLOWED_VIEWS = frozenset({"v_observations", "v_latest_observations", "v_alerts", "v_forecasts", "v_area_daily"})
+ALLOWED_VIEWS = frozenset({
+    "v_observations",
+    "v_latest_observations",
+    "v_alerts",
+    "v_forecasts",
+    "v_area_daily",
+    "v_forecast_grid_summary",
+    "v_mhw_events",
+})
 ALLOWED_FUNCTIONS = frozenset({
     "ABS", "AVG", "SUM", "COUNT", "MIN", "MAX", "ROUND", "COALESCE", "NULLIF",
     "GREATEST", "LEAST", "CEIL", "FLOOR", "STDDEV", "STDDEV_POP", "STDDEV_SAMP",
@@ -16,7 +24,7 @@ ALLOWED_FUNCTIONS = frozenset({
     "LOWER", "UPPER", "LENGTH", "TRIM", "SUBSTRING", "CONCAT", "CONCAT_WS", "TO_CHAR",
     "DATE", "TS_OR_DS_TO_DATE", "TIME_TO_STR", "STR_TO_TIME", "IF", "CASE",
     "DATE_ADD", "DATE_SUB", "DATE_DIFF", "TIMESTAMP_ADD", "TIMESTAMP_SUB", "TIMESTAMP_DIFF", "EXISTS",
-    "AND", "OR", "NOT",
+    "AND", "OR", "NOT", "OCEAN_HAVERSINE_KM",
 })
 ALLOWED_CASTS = frozenset({
     "INT", "BIGINT", "SMALLINT", "TINYINT", "FLOAT", "DOUBLE", "DECIMAL", "NUMERIC",

@@ -85,10 +85,13 @@ class ImportRun(Base):
         CheckConstraint("end_date >= start_date", name="ordered_dates"),
         CheckConstraint("stride BETWEEN 1 AND 80", name="valid_stride"),
         CheckConstraint("records_imported >= 0 AND records_skipped >= 0", name="nonnegative_counts"),
+        CheckConstraint("data_maturity IN ('preliminary','final')", name="valid_data_maturity"),
         Index("ix_import_runs_started_at", "started_at"),
+        Index("ix_import_runs_job_id", "job_id"),
     )
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     source_id: Mapped[int | None] = mapped_column(ForeignKey("data_sources.id", ondelete="RESTRICT"))
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("worker_jobs.id", ondelete="SET NULL"))
     status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")
     start_date: Mapped[date] = mapped_column(Date)
     end_date: Mapped[date] = mapped_column(Date)
@@ -98,6 +101,7 @@ class ImportRun(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     records_imported: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     records_skipped: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    data_maturity: Mapped[str] = mapped_column(String(16), default="final", server_default="final")
     error_message: Mapped[str | None] = mapped_column(Text)
     provenance: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
 
@@ -173,10 +177,21 @@ class ForecastRun(Base):
     __table_args__ = (
         CheckConstraint("status IN ('pending','running','completed','failed')", name="valid_status"),
         CheckConstraint("horizon BETWEEN 1 AND 3", name="valid_horizon"),
+        UniqueConstraint(
+            "eval_run_id",
+            "point_id",
+            name="uq_forecast_runs_eval_point",
+        ),
         Index("ix_forecast_runs_point_created", "point_id", "created_at"),
+        Index("ix_forecast_runs_job_id", "job_id"),
+        Index("ix_forecast_runs_eval_run_id", "eval_run_id"),
     )
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     point_id: Mapped[int] = mapped_column(ForeignKey("monitoring_points.id", ondelete="RESTRICT"))
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("worker_jobs.id", ondelete="SET NULL"))
+    eval_run_id: Mapped[int | None] = mapped_column(
+        ForeignKey("forecast_eval_runs.id", ondelete="CASCADE")
+    )
     model_name: Mapped[str] = mapped_column(String(100), default="pending", server_default="pending")
     status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")
     trained_until: Mapped[date | None] = mapped_column(Date)
@@ -205,6 +220,212 @@ class Forecast(Base):
     predicted_sst: Mapped[float] = mapped_column(Float)
     lower_bound: Mapped[float | None] = mapped_column(Float)
     upper_bound: Mapped[float | None] = mapped_column(Float)
+
+
+class ForecastEvalRun(Base):
+    __tablename__ = "forecast_eval_runs"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending','running','completed','failed')", name="valid_status"),
+        CheckConstraint("horizon BETWEEN 1 AND 3", name="valid_horizon"),
+        CheckConstraint(
+            "requested_points >= 0 AND completed_points >= 0 AND failed_points >= 0",
+            name="nonnegative_counts",
+        ),
+        CheckConstraint(
+            "completed_points + failed_points <= requested_points",
+            name="terminal_counts",
+        ),
+        Index("ix_forecast_eval_runs_job_id", "job_id"),
+        Index("ix_forecast_eval_runs_status_created", "status", "created_at"),
+        Index("ix_forecast_eval_runs_created_at", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    job_id: Mapped[int | None] = mapped_column(
+        ForeignKey("worker_jobs.id", ondelete="SET NULL")
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default="pending"
+    )
+    horizon: Mapped[int] = mapped_column(Integer, default=3, server_default="3")
+    requested_points: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0"
+    )
+    completed_points: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0"
+    )
+    failed_points: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    summary: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default="{}"
+    )
+    parameters: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default="{}"
+    )
+    error_message: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ForecastCellMetric(Base):
+    __tablename__ = "forecast_cell_metrics"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending','running','completed','failed')", name="valid_status"),
+        CheckConstraint("test_origin_count >= 0", name="nonnegative_origins"),
+        UniqueConstraint(
+            "eval_run_id",
+            "point_id",
+            name="uq_forecast_cell_metrics_run_point",
+        ),
+        Index("ix_forecast_cell_metrics_run_status", "eval_run_id", "status"),
+        Index("ix_forecast_cell_metrics_point", "point_id"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    eval_run_id: Mapped[int] = mapped_column(
+        ForeignKey("forecast_eval_runs.id", ondelete="CASCADE")
+    )
+    point_id: Mapped[int] = mapped_column(
+        ForeignKey("monitoring_points.id", ondelete="RESTRICT")
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default="pending"
+    )
+    selected_model: Mapped[str | None] = mapped_column(String(100))
+    trained_until: Mapped[date | None] = mapped_column(Date)
+    test_origin_count: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0"
+    )
+    selected_mae: Mapped[float | None] = mapped_column(Float)
+    baseline_mae: Mapped[float | None] = mapped_column(Float)
+    model_mae: Mapped[float | None] = mapped_column(Float)
+    skill: Mapped[float | None] = mapped_column(Float)
+    metrics: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default="{}"
+    )
+    error_message: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class ClimatologyBaseline(Base):
+    __tablename__ = "climatology_baselines"
+    __table_args__ = (
+        CheckConstraint(
+            "baseline_years BETWEEN 1 AND 100",
+            name="valid_baseline_years",
+        ),
+        CheckConstraint(
+            "point_count > 0 AND day_count BETWEEN 1 AND 366 AND row_count > 0",
+            name="valid_shape",
+        ),
+        CheckConstraint(
+            "row_count = point_count * day_count",
+            name="row_count_matches_shape",
+        ),
+        CheckConstraint(
+            "NOT is_standard_30y OR baseline_years >= 30",
+            name="standard_requires_30y",
+        ),
+        Index("ix_climatology_baselines_imported", "imported_at"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_id: Mapped[int] = mapped_column(
+        ForeignKey("data_sources.id", ondelete="RESTRICT")
+    )
+    name: Mapped[str] = mapped_column(String(200))
+    source_url: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(String(64), unique=True)
+    baseline_years: Mapped[int] = mapped_column(Integer)
+    point_count: Mapped[int] = mapped_column(Integer)
+    day_count: Mapped[int] = mapped_column(Integer)
+    row_count: Mapped[int] = mapped_column(Integer)
+    is_standard_30y: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
+    imported_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class ClimatologyDailyStat(Base):
+    __tablename__ = "climatology_daily_stats"
+    __table_args__ = (
+        UniqueConstraint(
+            "baseline_id",
+            "point_id",
+            "day_of_year",
+            name="uq_climatology_daily_stats_point_day",
+        ),
+        CheckConstraint("day_of_year BETWEEN 1 AND 366", name="valid_day_of_year"),
+        CheckConstraint(
+            "mean_sst BETWEEN -5 AND 45 AND p90_sst BETWEEN -5 AND 45",
+            name="plausible_temperature",
+        ),
+        CheckConstraint("p90_sst >= mean_sst", name="ordered_percentile"),
+        CheckConstraint(
+            "baseline_years BETWEEN 1 AND 100",
+            name="valid_baseline_years",
+        ),
+        Index("ix_climatology_daily_stats_point_day", "point_id", "day_of_year"),
+        Index("ix_climatology_daily_stats_baseline", "baseline_id"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    baseline_id: Mapped[int] = mapped_column(
+        ForeignKey("climatology_baselines.id", ondelete="CASCADE")
+    )
+    point_id: Mapped[int] = mapped_column(
+        ForeignKey("monitoring_points.id", ondelete="RESTRICT")
+    )
+    day_of_year: Mapped[int] = mapped_column(Integer)
+    mean_sst: Mapped[float] = mapped_column(Float)
+    p90_sst: Mapped[float] = mapped_column(Float)
+    baseline_years: Mapped[int] = mapped_column(Integer)
+
+
+class MarineHeatwaveEvent(Base):
+    __tablename__ = "mhw_events"
+    __table_args__ = (
+        UniqueConstraint(
+            "baseline_id",
+            "point_id",
+            "start_date",
+            name="uq_mhw_events_baseline_point_start",
+        ),
+        CheckConstraint("duration_days >= 5", name="minimum_duration"),
+        CheckConstraint(
+            "exceedance_days >= 5 AND exceedance_days <= duration_days",
+            name="valid_exceedance_days",
+        ),
+        CheckConstraint("end_date >= start_date", name="ordered_dates"),
+        CheckConstraint(
+            "peak_date BETWEEN start_date AND end_date",
+            name="peak_inside_event",
+        ),
+        Index("ix_mhw_events_point_start", "point_id", "start_date"),
+        Index("ix_mhw_events_start", "start_date"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    baseline_id: Mapped[int] = mapped_column(
+        ForeignKey("climatology_baselines.id", ondelete="CASCADE")
+    )
+    point_id: Mapped[int] = mapped_column(
+        ForeignKey("monitoring_points.id", ondelete="RESTRICT")
+    )
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    duration_days: Mapped[int] = mapped_column(Integer)
+    exceedance_days: Mapped[int] = mapped_column(Integer)
+    mean_intensity: Mapped[float] = mapped_column(Float)
+    max_intensity: Mapped[float] = mapped_column(Float)
+    cumulative_intensity: Mapped[float] = mapped_column(Float)
+    peak_date: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class QueryLog(Base):
@@ -237,3 +458,97 @@ class AuditLog(Base):
     entity_id: Mapped[str | None] = mapped_column(String(80))
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class WorkerJob(Base):
+    __tablename__ = "worker_jobs"
+    __table_args__ = (
+        CheckConstraint(
+            "job_type IN ('import','incremental_sync','forecast','forecast_eval','climatology_import')",
+            name="valid_job_type",
+        ),
+        CheckConstraint(
+            "status IN ('queued','running','retrying','completed','failed')",
+            name="valid_status",
+        ),
+        CheckConstraint(
+            "attempt_count >= 0 AND max_attempts >= 1 AND attempt_count <= max_attempts",
+            name="valid_attempts",
+        ),
+        UniqueConstraint("idempotency_key", name="uq_worker_jobs_idempotency_key"),
+        Index(
+            "ix_worker_jobs_claim",
+            "status",
+            "created_at",
+            postgresql_where=text("status IN ('queued','running','retrying')"),
+        ),
+        Index(
+            "uq_worker_jobs_active_import",
+            "job_type",
+            unique=True,
+            postgresql_where=text(
+                "job_type IN ('import','incremental_sync') "
+                "AND status IN ('queued','running','retrying')"
+            ),
+        ),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    job_type: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(16), default="queued", server_default="queued")
+    idempotency_key: Mapped[str] = mapped_column(String(200))
+    lease_owner: Mapped[str | None] = mapped_column(String(200))
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    max_attempts: Mapped[int] = mapped_column(Integer, default=3, server_default="3")
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}")
+    error_message: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WorkerJobItem(Base):
+    __tablename__ = "worker_job_items"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('queued','running','retrying','completed','failed')",
+            name="valid_status",
+        ),
+        CheckConstraint(
+            "attempt_count >= 0",
+            name="nonnegative_attempts",
+        ),
+        UniqueConstraint("job_id", "item_key", name="uq_worker_job_items_job_key"),
+        Index("ix_worker_job_items_job_status", "job_id", "status"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("worker_jobs.id", ondelete="CASCADE"))
+    item_key: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(16), default="queued", server_default="queued")
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error_message: Mapped[str | None] = mapped_column(Text)
+
+
+class IngestionWatermark(Base):
+    __tablename__ = "ingestion_watermarks"
+    __table_args__ = (
+        CheckConstraint(
+            "latest_complete_date IS NULL OR latest_complete_date >= DATE '1981-09-01'",
+            name="plausible_complete_date",
+        ),
+        Index("ix_ingestion_watermarks_source", "source_id", unique=True),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source_id: Mapped[int] = mapped_column(
+        ForeignKey("data_sources.id", ondelete="RESTRICT")
+    )
+    latest_complete_date: Mapped[date | None] = mapped_column(Date)
+    last_attempted_date: Mapped[date | None] = mapped_column(Date)
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    revision_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

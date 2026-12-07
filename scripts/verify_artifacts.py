@@ -17,7 +17,8 @@ def main():
     assert canonical_hash(ROOT / report["builder"]) == report["builder_sha256"], "Report builder changed"
     assert hashlib.sha256((ROOT / report["output"]).read_bytes()).hexdigest() == report["pdf_sha256"], "PDF changed"
     science = json.loads((ROOT / "docs/evidence/science.json").read_text(encoding="utf-8"))
-    for name, checksum in science["implementation_sha256"].items():
+    current = science.get("current_implementation_sha256", science["implementation_sha256"])
+    for name, checksum in current.items():
         assert canonical_hash(ROOT / "backend" / name) == checksum, f"Science implementation changed: {name}"
     print("Report, PDF and scientific implementation checksums verified.")
 

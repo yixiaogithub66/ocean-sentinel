@@ -11,7 +11,14 @@ import {
 } from "../icons";
 import { api, downloadCsv, patch, post, queryString } from "../api";
 import { useAuth } from "../App";
-import type { Area, Observation, Page, Point, SeriesRow } from "../types";
+import type {
+  Area,
+  Observation,
+  Page,
+  Point,
+  SeriesRow,
+  SpatialFilter,
+} from "../types";
 import {
   Empty,
   ErrorNotice,
@@ -28,6 +35,7 @@ import {
   signed,
 } from "../components";
 import { TrendChart } from "../charts";
+import SpatialFilterForm, { spatialFilterLabel } from "../SpatialFilter";
 import "./workflow-refinement.css";
 
 function PointDetail({
@@ -100,6 +108,9 @@ export default function ObservationsPage() {
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState("observations");
   const [area, setArea] = useState("");
+  const [spatialFilter, setSpatialFilter] = useState<SpatialFilter | null>(
+    null,
+  );
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [page, setPage] = useState(1);
@@ -123,13 +134,29 @@ export default function ObservationsPage() {
     point_id: pointId,
     start_date: start,
     end_date: end,
+    center_lat: spatialFilter?.center_lat,
+    center_lon: spatialFilter?.center_lon,
+    radius_km: spatialFilter?.radius_km,
   };
   const dateError =
     start && end && start > end
       ? "开始日期不能晚于结束日期，请调整日期范围。"
       : "";
+  function applySpatialFilter(filter: SpatialFilter) {
+    setSpatialFilter(filter);
+    setPage(1);
+    setPointPage(1);
+    setError(null);
+  }
+  function clearSpatialFilter() {
+    setSpatialFilter(null);
+    setPage(1);
+    setPointPage(1);
+    setError(null);
+  }
   function resetFilters() {
     setArea("");
+    setSpatialFilter(null);
     setPage(1);
     setPointPage(1);
     if (tab === "observations") {
@@ -142,6 +169,16 @@ export default function ObservationsPage() {
     }
   }
   const activeFilters = [
+    ...(spatialFilter
+      ? [
+          {
+            key: "spatial",
+            label: `空间：${spatialFilterLabel(spatialFilter)}`,
+            clearLabel: "移除空间筛选",
+            clear: clearSpatialFilter,
+          },
+        ]
+      : []),
     ...(area
       ? [
           {
@@ -222,16 +259,32 @@ export default function ObservationsPage() {
     enabled: tab === "observations" && !dateError,
   });
   const points = useQuery({
-    queryKey: ["points", area, pointSearch, pointPage],
+    queryKey: ["points", area, pointSearch, pointPage, spatialFilter],
     queryFn: () =>
       api<Page<Point & { kind?: string }>>(
-        `/points${queryString({ area_id: area, search: pointSearch, page: pointPage, page_size: 25 })}`,
+        `/points${queryString({
+          area_id: area,
+          search: pointSearch,
+          center_lat: spatialFilter?.center_lat,
+          center_lon: spatialFilter?.center_lon,
+          radius_km: spatialFilter?.radius_km,
+          page: pointPage,
+          page_size: 25,
+        })}`,
       ),
     enabled: tab === "points",
   });
+  const exportTooLarge = (observations.data?.total ?? 0) > 100_000;
   const closeDetail = useCallback(() => setDetailId(null), []);
   async function exportData() {
-    if (exporting || tab !== "observations" || dateError) return;
+    if (
+      exporting ||
+      tab !== "observations" ||
+      dateError ||
+      observations.isPending ||
+      exportTooLarge
+    )
+      return;
     setExporting(true);
     setError(null);
     try {
@@ -288,7 +341,17 @@ export default function ObservationsPage() {
             <button
               className="button primary"
               onClick={() => void exportData()}
-              disabled={exporting || Boolean(dateError)}
+              disabled={
+                exporting ||
+                Boolean(dateError) ||
+                observations.isPending ||
+                exportTooLarge
+              }
+              title={
+                exportTooLarge
+                  ? "当前筛选超过 100,000 行导出上限，请先缩小日期或空间范围"
+                  : undefined
+              }
               aria-describedby="observation-export-scope"
             >
               <ArrowDownToLine
@@ -310,6 +373,16 @@ export default function ObservationsPage() {
         active={tab}
         onChange={setTab}
       />
+      <Panel
+        title="空间半径筛选"
+        subtitle="三项参数同时提交，由后端按球面距离筛选 NOAA 分析网格。"
+      >
+        <SpatialFilterForm
+          value={spatialFilter}
+          onApply={applySpatialFilter}
+          onClear={clearSpatialFilter}
+        />
+      </Panel>
       <div className="filter-bar">
         <Field label="海域范围">
           <select
@@ -420,7 +493,9 @@ export default function ObservationsPage() {
       </div>
       {tab === "observations" && (
         <p className="workflow-export-scope" id="observation-export-scope">
-          CSV 导出包含当前筛选下的全部分页记录，受 API 导出上限约束。
+          {exportTooLarge
+            ? "当前筛选超过 100,000 行导出上限，请缩小日期或空间范围后再导出。"
+            : "CSV 导出包含当前筛选下的全部分页记录，受 API 导出上限约束。"}
         </p>
       )}
       {tab === "observations" && dateError && (
@@ -468,7 +543,7 @@ export default function ObservationsPage() {
                 : points.data?.items.length === 0
             }
             emptyTitle="没有符合条件的记录"
-            emptyDescription="尝试调整海域、日期或网格筛选；也可在数据管理中检查导入记录。"
+            emptyDescription="尝试调整海域、日期、网格或空间半径筛选；也可在数据管理中检查导入记录。"
           >
             {tab === "observations" ? (
               <>
@@ -607,7 +682,7 @@ export default function ObservationsPage() {
       </Panel>
       <div className="data-footnote">
         <span className="footnote-marker">i</span>这里展示的是 NOAA
-        产品分析值，不能解释为该位置实体测站的直接测量。CSV
+        网格分析值，不是物理观测站，也不能解释为该位置实体测站的直接测量。CSV
         采用当前筛选条件，具体导出上限由 API 安全限制。
       </div>
       {detailId != null && (

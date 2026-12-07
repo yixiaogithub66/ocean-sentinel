@@ -1,0 +1,57 @@
+{
+  "captured_at": "2026-10-26T07:07:05.123Z",
+  "checks": [
+    {
+      "workflow": "login_and_real_dashboard",
+      "passed": true
+    },
+    {
+      "route": "observations",
+      "heading": [
+        "观测数据"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "route": "alerts",
+      "heading": [
+        "异常监测"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "route": "forecasts",
+      "heading": [
+        "海温预测"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "route": "ai",
+      "heading": [
+        "智能问数"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "route": "sources",
+      "heading": [
+        "数据管理"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "route": "admin",
+      "heading": [
+        "系统管理"
+      ],
+      "horizontal_overflow": false
+    },
+    {
+      "workflow": "manual_SQL_browser_result",
+      "passed": true
+    }
+  ],
+  "console_errors": [],
+  "mobile_overflow": false
+}

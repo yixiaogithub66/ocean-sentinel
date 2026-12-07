@@ -31,12 +31,47 @@ services:
     volumes: ["ocean-cache:/app/data/raw"]
     depends_on:
       database: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
   web:
     build:
       context: .
       dockerfile: frontend/Dockerfile
     ports: ["127.0.0.1:5173:80"]
-    depends_on: [backend]
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["/app/backend/.venv/bin/python", "-m", "app.worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://ocean_app:${APP_DB_PASSWORD}@database:5432/ocean_sentinel
+      SQL_READONLY_DATABASE_URL: postgresql+psycopg://ocean_reader:${READONLY_DB_PASSWORD}@database:5432/ocean_sentinel
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY}
+      WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-2}
+      WORKER_LEASE_SECONDS: ${WORKER_LEASE_SECONDS:-60}
+      WORKER_HEARTBEAT_SECONDS: ${WORKER_HEARTBEAT_SECONDS:-15}
+    volumes: ["ocean-cache:/app/data/raw"]
+    depends_on:
+      database: {condition: service_healthy}
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, tempfile, time; p=os.path.join(tempfile.gettempdir(), 'ocean-worker-health'); raise SystemExit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p) < 60 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
 volumes:
   pgdata:
   ocean-cache:

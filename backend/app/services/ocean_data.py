@@ -12,20 +12,29 @@ import io
 import json
 import math
 import time
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlparse
 from urllib.request import Request, urlopen
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import DataSource, ImportRun, MonitoringPoint, Observation, SeaArea
+from app.models import (
+    AuditLog,
+    DataSource,
+    ImportRun,
+    IngestionWatermark,
+    MonitoringPoint,
+    Observation,
+    SeaArea,
+)
+from app.services.job_manager import LeaseLostError
 
 ROOT = Path(__file__).resolve().parents[3]
 CACHE_DIR = ROOT / "data" / "raw"
@@ -37,6 +46,7 @@ DEFAULT_BOUNDS = {"west": 105.0, "east": 135.0, "south": 5.0, "north": 40.0}
 MAX_CELLS = 1000
 MAX_ROWS = 1_500_000
 MAX_DOWNLOAD_BYTES = 120_000_000
+ALLOWED_SOURCE_HOSTS = frozenset({"coastwatch.pfeg.noaa.gov", "psl.noaa.gov"})
 
 
 @dataclass(frozen=True)
@@ -89,6 +99,15 @@ def build_erddap_url(start: date, end: date, snapped: tuple[float, float, float,
     return f"{ERDDAP_URL}?{query}"
 
 
+def require_official_https(url: str) -> None:
+    """Reject mirror URLs before any request is made."""
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_SOURCE_HOSTS:
+        raise ValueError(f"仅允许官方 NOAA HTTPS 数据源：{parsed.hostname or url}")
+    if parsed.port not in (None, 443) or parsed.username or parsed.password:
+        raise ValueError("官方 NOAA 数据源不得使用非标准端口或内嵌凭据")
+
+
 def year_chunks(start: date, end: date) -> Iterator[tuple[date, date]]:
     current = start
     while current <= end:
@@ -98,6 +117,7 @@ def year_chunks(start: date, end: date) -> Iterator[tuple[date, date]]:
 
 
 def _download_bytes(url: str, *, max_bytes: int = MAX_DOWNLOAD_BYTES) -> tuple[bytes, dict[str, str]]:
+    require_official_https(url)
     last_error: Exception | None = None
     for attempt in range(3):
         try:
@@ -105,6 +125,7 @@ def _download_bytes(url: str, *, max_bytes: int = MAX_DOWNLOAD_BYTES) -> tuple[b
                 url, headers={"User-Agent": "OceanSentinel/1.0 (academic local ocean-data application)"}
             )
             with urlopen(request, timeout=180) as response:
+                require_official_https(response.geturl())
                 content = response.read(max_bytes + 1)
                 if len(content) > max_bytes:
                     raise ValueError("NOAA 响应超过本地下载上限")
@@ -121,7 +142,12 @@ def _download_bytes(url: str, *, max_bytes: int = MAX_DOWNLOAD_BYTES) -> tuple[b
 
 
 def parse_noaa_csv(
-    content: bytes, *, start: date, end: date, bounds: Mapping[str, float]
+    content: bytes,
+    *,
+    start: date,
+    end: date,
+    bounds: Mapping[str, float],
+    allow_empty: bool = False,
 ) -> tuple[list[ParsedCell], dict[str, int]]:
     """Read ERDDAP CSV names + units; exclude land/missing cells explicitly.
 
@@ -187,7 +213,7 @@ def parse_noaa_csv(
         seen.add(key)
         records.append(ParsedCell(day, lat, lon, sst, anomaly_value))
     counts["valid_rows"] = len(records)
-    if not records:
+    if not records and not allow_empty:
         raise ValueError("NOAA 返回范围内无有效海洋网格；不会生成替代观测")
     return records, counts
 
@@ -314,7 +340,17 @@ def _complete_dates(
     directory: Path,
     filename: str,
 ) -> tuple[bytes, list[dict[str, Any]], list[str], dict[str, int]]:
-    records, original_counts = parse_noaa_csv(payload, start=first, end=last, bounds=box)
+    # A one-day ERDDAP request for a not-yet-published date can return only
+    # endpoint padding outside the requested window.  Keep those counts so the
+    # missing-date detector can invoke the official PSL mirror instead of
+    # failing before the fallback is reached.
+    records, original_counts = parse_noaa_csv(
+        payload,
+        start=first,
+        end=last,
+        bounds=box,
+        allow_empty=True,
+    )
     available = {cell.observed_on for cell in records}
     missing = [
         first + timedelta(days=index)
@@ -522,6 +558,122 @@ def _ensure_source(session: Session) -> DataSource:
     return session.scalars(select(DataSource).where(DataSource.code == SOURCE_CODE)).one()
 
 
+def _previous_day_hashes(
+    session: Session,
+    *,
+    source_id: int,
+    current_run_id: int,
+    first: date,
+    last: date,
+) -> dict[str, str]:
+    """Find the latest completed day hash from any overlapping import batch."""
+    provenance_rows = session.scalars(
+        select(ImportRun.provenance)
+        .where(
+            ImportRun.source_id == source_id,
+            ImportRun.id != current_run_id,
+            ImportRun.status == "completed",
+            ImportRun.start_date <= last,
+            ImportRun.end_date >= first,
+        )
+        .order_by(ImportRun.id.desc())
+    ).all()
+    hashes: dict[str, str] = {}
+    for provenance in provenance_rows:
+        if not isinstance(provenance, dict):
+            continue
+        for day, sha in (provenance.get("day_sha256") or {}).items():
+            if not isinstance(day, str) or not isinstance(sha, str) or day in hashes:
+                continue
+            try:
+                parsed = date.fromisoformat(day)
+            except ValueError:
+                continue
+            if first <= parsed <= last:
+                hashes[day] = sha
+    return hashes
+
+
+def _initialize_watermark_after_full_import(
+    session: Session,
+    *,
+    source_id: int,
+    start: date,
+    end: date,
+    data_maturity: str,
+) -> date | None:
+    """Initialize a NULL watermark only when the imported range is complete."""
+    if data_maturity != "final":
+        return None
+    watermark = session.scalar(
+        select(IngestionWatermark)
+        .where(IngestionWatermark.source_id == source_id)
+        .with_for_update()
+    )
+    if watermark is not None and watermark.latest_complete_date is not None:
+        return None
+    expected = (
+        session.scalar(
+            select(func.count())
+            .select_from(MonitoringPoint)
+            .where(
+                MonitoringPoint.kind == "analysis_cell",
+                MonitoringPoint.is_active.is_(True),
+            )
+        )
+        or 0
+    )
+    if expected <= 0:
+        return None
+    earlier = (
+        session.scalar(
+            select(func.count())
+            .select_from(Observation)
+            .where(
+                Observation.source_id == source_id,
+                Observation.observed_on < start,
+            )
+        )
+        or 0
+    )
+    if earlier > 0:
+        # A suffix import cannot prove that the earlier history is complete.
+        return None
+    counts = {
+        day: count
+        for day, count in session.execute(
+            select(
+                Observation.observed_on,
+                func.count(func.distinct(Observation.point_id)),
+            )
+            .join(MonitoringPoint, Observation.point_id == MonitoringPoint.id)
+            .where(
+                Observation.source_id == source_id,
+                Observation.observed_on >= start,
+                Observation.observed_on <= end,
+                MonitoringPoint.kind == "analysis_cell",
+                MonitoringPoint.is_active.is_(True),
+            )
+            .group_by(Observation.observed_on)
+        ).all()
+    }
+    complete = sorted(day for day, count in counts.items() if count == expected)
+    if not complete or complete[0] != start or complete[-1] != end:
+        return None
+    latest = complete[-1]
+    if len(complete) != (end - start).days + 1:
+        return None
+    if watermark is None:
+        watermark = IngestionWatermark(source_id=source_id)
+        session.add(watermark)
+    watermark.latest_complete_date = latest
+    watermark.last_attempted_date = latest
+    watermark.last_success_at = datetime.now(UTC)
+    watermark.last_error = None
+    session.flush()
+    return latest
+
+
 def import_noaa(
     session: Session,
     *,
@@ -530,15 +682,31 @@ def import_noaa(
     bounds: Mapping[str, float],
     stride: int = 8,
     run_id: int | None = None,
+    data_maturity: str = "final",
+    allow_final_revisions: bool = False,
+    require_complete: bool = False,
+    finalize_run: bool = True,
+    lease_check: Callable[[], None] | None = None,
 ) -> dict[str, Any]:
     """Download then atomically insert a batch; repeated imports preserve originals."""
+    if data_maturity not in ("preliminary", "final"):
+        raise ValueError("data_maturity 必须是 preliminary 或 final")
     start, end, box, _ = normalize_request(start_date, end_date, bounds, stride)
     source = _ensure_source(session)
     run = session.get(ImportRun, run_id) if run_id is not None else None
-    if run_id is not None and (run is None or run.status != "pending"):
-        raise ValueError("只能执行存在且处于 pending 状态的导入任务")
+    if run_id is not None and (run is None or run.status not in ("pending", "running")):
+        raise ValueError("只能执行存在且处于 pending 或 running 状态的导入任务")
+    if run is not None and run.data_maturity != data_maturity:
+        raise ValueError("现有导入任务的 data_maturity 与本次执行不一致")
     if run is None:
-        run = ImportRun(source_id=source.id, start_date=start, end_date=end, bounds=box, stride=stride)
+        run = ImportRun(
+            source_id=source.id,
+            start_date=start,
+            end_date=end,
+            bounds=box,
+            stride=stride,
+            data_maturity=data_maturity,
+        )
         session.add(run)
     run.status, run.source_id = "running", source.id
     session.commit()
@@ -557,7 +725,13 @@ def import_noaa(
             )
         areas = {area.code: area.id for area in session.scalars(select(SeaArea)).all()}
         inserted, skipped, all_valid = 0, 0, 0
+        revisions: list[dict[str, Any]] = []
+        day_hashes: dict[str, str] = {}
+        watermark_initialized_to: date | None = None
         for manifest in manifests:
+            manifest_start = date.fromisoformat(manifest["start_date"])
+            manifest_end = date.fromisoformat(manifest["end_date"])
+            manifest_sha = manifest["sha256"]
             payload = Path(manifest["local_path"]).read_bytes()
             if hashlib.sha256(payload).hexdigest() != manifest["sha256"]:
                 raise ValueError("NOAA 缓存校验和不一致；导入已撤销")
@@ -567,6 +741,36 @@ def import_noaa(
                 end=date.fromisoformat(manifest["end_date"]),
                 bounds=box,
             )
+            if require_complete:
+                expected_coordinates = {
+                    (row.latitude, row.longitude)
+                    for row in session.execute(
+                        select(
+                            MonitoringPoint.latitude,
+                            MonitoringPoint.longitude,
+                        ).where(
+                            MonitoringPoint.kind == "analysis_cell",
+                            MonitoringPoint.is_active,
+                        )
+                    ).all()
+                }
+                by_day: dict[date, set[tuple[float, float]]] = {}
+                for cell in records:
+                    by_day.setdefault(cell.observed_on, set()).add(
+                        (cell.latitude, cell.longitude)
+                    )
+                if expected_coordinates:
+                    for day in {
+                        manifest_start + timedelta(days=index)
+                        for index in range((manifest_end - manifest_start).days + 1)
+                    }:
+                        missing = expected_coordinates - by_day.get(day, set())
+                        if missing:
+                            raise ValueError(
+                                f"{day.isoformat()} 仅有 "
+                                f"{len(by_day.get(day, set()))}/{len(expected_coordinates)} "
+                                "个活动网格，拒绝写入不完整日期"
+                            )
             coordinates = sorted({(cell.latitude, cell.longitude) for cell in records})
             for lat, lon in coordinates:
                 session.execute(
@@ -594,6 +798,27 @@ def import_noaa(
                     select(MonitoringPoint).where(MonitoringPoint.kind == "analysis_cell")
                 ).all()
             }
+            existing: dict[tuple[int, date], Observation] = {}
+            if allow_final_revisions and data_maturity == "final":
+                existing_rows = session.scalars(
+                    select(Observation).where(
+                        Observation.source_id == source_id,
+                        Observation.observed_on.in_(
+                            {cell.observed_on for cell in records}
+                        ),
+                    )
+                ).all()
+                existing = {
+                    (row.point_id, row.observed_on): row for row in existing_rows
+                }
+            previous_hashes = _previous_day_hashes(
+                session,
+                source_id=source_id,
+                current_run_id=persistent_run_id,
+                first=manifest_start,
+                last=manifest_end,
+            )
+            changed_by_day: dict[date, list[dict[str, Any]]] = {}
             all_valid += len(records)
             for offset in range(0, len(records), 2000):
                 batch = [
@@ -604,7 +829,9 @@ def import_noaa(
                         "observed_on": cell.observed_on,
                         "sst": cell.sst,
                         "anomaly": cell.anomaly,
-                        "quality_flag": "provider_analysis_range_checked",
+                        "quality_flag": (
+                            f"provider_analysis_{data_maturity}_range_checked"
+                        ),
                     }
                     for cell in records[offset : offset + 2000]
                 ]
@@ -614,16 +841,100 @@ def import_noaa(
                     .on_conflict_do_nothing(
                         index_elements=[Observation.point_id, Observation.observed_on, Observation.source_id]
                     )
-                    .returning(Observation.id)
+                    .returning(Observation.id, Observation.observed_on)
                 )
-                count = len(result.all())
+                inserted_rows = result.all()
+                count = len(inserted_rows)
                 inserted += count
                 skipped += len(batch) - count
+            if (
+                allow_final_revisions
+                and data_maturity == "final"
+            ):
+                for cell in records:
+                    if previous_hashes.get(cell.observed_on.isoformat()) == manifest_sha:
+                        continue
+                    point_id = point_ids[(cell.latitude, cell.longitude)]
+                    old = existing.get((point_id, cell.observed_on))
+                    if old is None:
+                        continue
+                    new_quality_flag = (
+                        f"provider_analysis_{data_maturity}_range_checked"
+                    )
+                    if (
+                        old.sst == cell.sst
+                        and old.anomaly == cell.anomaly
+                        and old.quality_flag == new_quality_flag
+                    ):
+                        continue
+                    changed_by_day.setdefault(cell.observed_on, []).append(
+                        {
+                            "point_id": point_id,
+                            "date": cell.observed_on.isoformat(),
+                            "before_sst": old.sst,
+                            "after_sst": cell.sst,
+                            "before_anomaly": old.anomaly,
+                            "after_anomaly": cell.anomaly,
+                            "before_quality_flag": old.quality_flag,
+                            "after_quality_flag": new_quality_flag,
+                        }
+                    )
+                    session.execute(
+                        update(Observation)
+                        .where(Observation.id == old.id)
+                        .values(
+                            sst=cell.sst,
+                            anomaly=cell.anomaly,
+                            import_run_id=persistent_run_id,
+                            quality_flag=new_quality_flag,
+                        )
+                    )
+            inserted_days = {row.observed_on for row in inserted_rows}
+            for day in {
+                manifest_start + timedelta(days=index)
+                for index in range((manifest_end - manifest_start).days + 1)
+            }:
+                day_key = day.isoformat()
+                if (
+                    allow_final_revisions
+                    or day in inserted_days
+                    or previous_hashes.get(day_key) == manifest_sha
+                ):
+                    day_hashes[day_key] = manifest_sha
+            for changed_day, changed in sorted(changed_by_day.items()):
+                revisions.extend(changed)
+                day_key = changed_day.isoformat()
+                session.add(
+                    AuditLog(
+                        action="data.observation.final_revision",
+                        entity_type="observation_day",
+                        entity_id=f"{day_key}:{source_id}",
+                        details={
+                            "source_id": source_id,
+                            "date_from": day_key,
+                            "date_to": day_key,
+                            "previous_sha256": previous_hashes.get(day_key),
+                            "sha256": manifest_sha,
+                            "changed_count": len(changed),
+                            "changes": changed,
+                        },
+                    )
+                )
             skipped += counts["missing_sst_rows"] + counts["invalid_rows"]
         run = session.get(ImportRun, persistent_run_id)
         assert run is not None
-        run.status, run.finished_at = "completed", datetime.now(UTC)
+        if finalize_run:
+            watermark_initialized_to = _initialize_watermark_after_full_import(
+                session,
+                source_id=source_id,
+                start=start,
+                end=end,
+                data_maturity=data_maturity,
+            )
+        run.status = "completed" if finalize_run else "running"
+        run.finished_at = datetime.now(UTC) if finalize_run else None
         run.records_imported, run.records_skipped = inserted, skipped
+        run.data_maturity = data_maturity
         # Do not expose machine-local paths through the API provenance record.
         run.provenance = {
             "files": [
@@ -632,8 +943,18 @@ def import_noaa(
             "valid_rows": all_valid,
             "duplicate_rows": all_valid - inserted,
             "point_kind": "analysis_cell",
+            "data_maturity": data_maturity,
+            "day_sha256": day_hashes,
+            "watermark_initialized_to": (
+                watermark_initialized_to.isoformat()
+                if watermark_initialized_to is not None
+                else None
+            ),
+            "final_revision_count": len(revisions),
             "transaction": "all observation and point writes atomic; on conflict preserve original provenance",
         }
+        if lease_check is not None:
+            lease_check()
         session.commit()
         return {
             "id": persistent_run_id,
@@ -642,9 +963,13 @@ def import_noaa(
             "records_imported": inserted,
             "records_skipped": skipped,
             "files": len(manifests),
+            "data_maturity": data_maturity,
+            "final_revision_count": len(revisions),
         }
     except Exception as exc:
         session.rollback()
+        if isinstance(exc, LeaseLostError):
+            raise
         run = session.get(ImportRun, persistent_run_id)
         if run is not None:
             run.status, run.error_message, run.finished_at = "failed", str(exc)[:2000], datetime.now(UTC)

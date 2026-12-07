@@ -48,6 +48,14 @@ const tableNames: Record<string, string> = {
   query_logs: "查询审计",
   audit_logs: "操作审计",
   data_sources: "数据源",
+  worker_jobs: "租约任务",
+  worker_job_items: "任务分片",
+  ingestion_watermarks: "增量水位",
+  forecast_eval_runs: "全海域回测运行",
+  forecast_cell_metrics: "逐格回测指标",
+  climatology_baselines: "气候态基线",
+  climatology_daily_stats: "逐日气候态",
+  mhw_events: "海洋热浪事件",
 };
 export default function AdminPage() {
   const { user, refreshIdentity } = useAuth();

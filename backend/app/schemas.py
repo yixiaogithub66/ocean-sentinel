@@ -90,11 +90,43 @@ class ImportRequest(StrictModel):
             raise ValueError("开始日期不得晚于结束日期")
         if self.start_date < date(1981, 9, 1) or self.end_date > date.today():
             raise ValueError("日期须位于NOAA OISST覆盖范围且不得晚于今天")
-        if (self.end_date - self.start_date).days > 730:
-            raise ValueError("单次导入最多731天，请分批导入")
+        return self
+
+
+class IncrementalSyncRequest(StrictModel):
+    through_date: date | None = None
+    stride: int = Field(default=8, ge=1, le=80)
+    bounds: Bounds = Field(default_factory=Bounds)
+
+    @model_validator(mode="after")
+    def valid_through_date(self) -> "IncrementalSyncRequest":
+        if self.through_date is not None and not (
+            date(1981, 9, 1) <= self.through_date <= date.today()
+        ):
+            raise ValueError("同步截止日必须位于NOAA OISST覆盖范围且不得晚于今天")
+        return self
+
+
+class IncrementalRefetchRequest(StrictModel):
+    target_date: date
+    stride: int = Field(default=8, ge=1, le=80)
+    bounds: Bounds = Field(default_factory=Bounds)
+
+    @model_validator(mode="after")
+    def valid_target_date(self) -> "IncrementalRefetchRequest":
+        if not (date(1981, 9, 1) <= self.target_date <= date.today()):
+            raise ValueError("复核日期必须位于NOAA OISST覆盖范围且不得晚于今天")
         return self
 
 
 class ForecastRequest(StrictModel):
     point_id: int = Field(gt=0)
     horizon: int = Field(default=3, ge=1, le=3)
+
+
+class ForecastEvalRequest(StrictModel):
+    horizon: int = Field(default=3, ge=1, le=3)
+
+
+class MHWEvaluateRequest(StrictModel):
+    baseline_id: int | None = Field(default=None, gt=0)

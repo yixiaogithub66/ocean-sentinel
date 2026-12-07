@@ -237,8 +237,8 @@ class ArchitectureDiagram(Flowable):
         box(164, 220, "认证与业务 API", "FastAPI / 角色权限")
         box(326, 220, "PostgreSQL", "事实、运行与审计", True)
         box(2, 132, "NOAA 公开资料", "OISST v2.1 日网格")
-        box(164, 132, "校验与事务导入", "文件哈希 / 幂等写入")
-        box(326, 132, "规则与统计预测", "阈值 / 滚动回测")
+        box(164, 132, "任务与事务导入", "worker / 水位 / 哈希")
+        box(326, 132, "规则、热浪与预测", "阈值 / P90 / 回测")
         box(2, 30, "DeepSeek", "生成候选 SQL")
         box(164, 30, "SQL 安全守卫", "AST / 显式视图白名单")
         box(326, 30, "独立只读连接", "只读事务 / 超时 / 限行")
@@ -254,7 +254,9 @@ class ArchitectureDiagram(Flowable):
         canvas.setFont("ReportSong", 8.5)
         canvas.setFillColor(GRAY)
         canvas.drawString(
-            3, 7, "API 发起候选查询；模型不持有应用写账号。预测结果与观测事实分表保存。"
+            3,
+            7,
+            "API 只创建租约任务；独立 worker 执行导入、增量、热浪与回测。预测和事件与观测事实分表保存。",
         )
         canvas.restoreState()
 
@@ -328,7 +330,7 @@ class ERDiagram(Flowable):
         c.drawString(
             3,
             36,
-            "补充实体：import_runs、users、query_logs、audit_logs，共 12 张关系表。",
+            "补充实体：import_runs、users、query_logs、audit_logs；12 张核心表 + 8 张阶段扩展表。",
         )
         c.drawString(
             3,
@@ -502,7 +504,7 @@ def screenshot_flowables(
     files = sorted([*directory.glob("*.png"), *directory.glob("*.jpg")])[:3]
     if not files:
         return []
-    items: list[Flowable] = [PageBreak()]
+    items: list[Flowable] = []
     labels = {
         "dashboard": "历史资料概览与海温网格展示",
         "ai": "自然语言 SQL 与实际执行结果",

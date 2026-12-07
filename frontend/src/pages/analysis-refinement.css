@@ -85,6 +85,34 @@
   gap: 12px;
 }
 
+.incremental-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.incremental-panel > * {
+  min-width: 0;
+}
+
+.incremental-actions {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.incremental-refetch {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.incremental-refetch .field {
+  min-width: 180px;
+}
+
 @media (max-width: 1000px) {
   .analysis-forecast-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -99,6 +127,14 @@
   .analysis-forecast-controls,
   .analysis-context {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .incremental-actions,
+  .incremental-refetch,
+  .incremental-refetch .field,
+  .incremental-refetch > .button,
+  .incremental-actions > .button {
+    width: 100%;
   }
 
   .analysis-forecast-controls > .button {

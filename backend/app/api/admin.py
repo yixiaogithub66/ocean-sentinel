@@ -61,8 +61,14 @@ def audit_logs(db: Db, page: int = Query(default=1, ge=1), page_size: int = Quer
 
 @router.get("/database")
 def database_info(db: Db) -> dict:
-    table_names = ["users", "sea_areas", "monitoring_points", "data_sources", "import_runs", "observations", "alert_rules", "alerts", "forecast_runs", "forecasts", "query_logs", "audit_logs"]
+    table_names = [
+        "users", "sea_areas", "monitoring_points", "data_sources", "import_runs",
+        "observations", "alert_rules", "alerts", "forecast_runs", "forecasts",
+        "query_logs", "audit_logs", "worker_jobs", "worker_job_items",
+        "ingestion_watermarks", "forecast_eval_runs", "forecast_cell_metrics",
+        "climatology_baselines", "climatology_daily_stats", "mhw_events",
+    ]
     # All identifiers originate in this fixed application list, never in user input.
     counts = {name: db.scalar(text(f'SELECT count(*) FROM public."{name}"')) for name in table_names}
     indexes = [dict(row) for row in db.execute(text("SELECT tablename AS table_name, indexname AS index_name, indexdef AS definition FROM pg_indexes WHERE schemaname = 'public' ORDER BY tablename,indexname")).mappings()]
-    return {"engine": "PostgreSQL", "database_size_bytes": db.scalar(text("SELECT pg_database_size(current_database())")), "counts": counts, "indexes": indexes, "storage_note": "经纬度使用WGS84数值列与B-tree复合索引；未安装PostGIS，应用不宣称支持球面距离查询。"}
+    return {"engine": "PostgreSQL", "database_size_bytes": db.scalar(text("SELECT pg_database_size(current_database())")), "counts": counts, "indexes": indexes, "storage_note": "经纬度使用WGS84数值列与B-tree复合索引；空间筛选先做包围盒初筛，再以受控ocean_haversine_km计算球面距离。未安装PostGIS，不宣称椭球测地线或复杂多边形能力。"}

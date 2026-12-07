@@ -1,0 +1,224 @@
+{
+  "captured_at": "2026-12-07T09:19:18+08:00",
+  "environment": {
+    "mode": "Docker Compose",
+    "postgresql": "17.12",
+    "alembic_revision": "g4d5e6f7a8b9",
+    "dataset": "190,819 NOAA OISST v2.1 gridded analysis observations; 173 active analysis cells; 2023-01-01 to 2026-01-07",
+    "database_kind": "NOAA gridded analysis cells; not physical measuring stations"
+  },
+  "source": {
+    "classification": "Third-party derived Hobday daily climatology from NOAA OISST v2.1, hosted by NOC OceanDataStore; not an original NOAA daily OISST file",
+    "item_id": "oisst/oisst_v2.1_1991_2020_hobday_daily_climatology",
+    "stac_item_url": "https://noc-msm-o.s3-ext.jc.rl.ac.uk/oceandatastore/ods-stac/oisst/oisst/oisst_v2.1_1991_2020_hobday_daily_climatology/oisst/oisst_v2.1_1991_2020_hobday_daily_climatology.json",
+    "asset_url": "https://noc-msm-o.s3-ext.jc.rl.ac.uk/oisst/oisst_v2.1_1991_2020_hobday_daily_climatology",
+    "source_snapshot_id": "10PM3631NPNXBCH5SAN0",
+    "baseline_period": "1991-01-01 to 2020-12-31",
+    "baseline_years": 30,
+    "institution": "NOAA National Centers for Environmental Information (NCEI); NOC OceanDataStore publication",
+    "method": "Hobday et al. 2016 daily climatology with +/-5-day pooling",
+    "variables_used": [
+      "tos_mean -> mean_sst",
+      "tos_p90 -> p90_sst"
+    ],
+    "license": "CC0 1.0 Universal",
+    "citation": "Huang, B., et al. 2021, Improvements of the Daily Optimum Interpolation Sea Surface Temperature (DOISST) Version 2.1, Journal of Climate, 34, 2923-2939, doi:10.1175/JCLI-D-20-0166.1",
+    "source_documentation": [
+      "https://noc-msm.github.io/OceanDataStore/OceanDataCatalog_obs_example/",
+      "https://noc-msm-o.s3-ext.jc.rl.ac.uk/oceandatastore/ods-stac/oisst/collection.json",
+      "https://www.ncei.noaa.gov/products/optimum-interpolation-sst",
+      "https://doi.org/10.25921/RE9P-PT57"
+    ]
+  },
+  "extraction": {
+    "method": "Anonymous Icechunk/Zarr read; only the unique latitude/longitude rows needed by the 173 active analysis cells were selected",
+    "global_grid": {
+      "latitude": 720,
+      "longitude": 1440,
+      "clim_day": 366,
+      "resolution_degrees": 0.25,
+      "latitude_centers": "-89.875 to 89.875",
+      "longitude_centers": "-179.875 to 179.875"
+    },
+    "source_chunk_shape": [
+      1,
+      180,
+      360
+    ],
+    "duration_seconds": 848.627,
+    "network_received_bytes": 187281296,
+    "requested_points": 173,
+    "days_per_point": 366,
+    "rows": 63318,
+    "csv_file_size_bytes": 2155131,
+    "csv_sha256": "1d743e6ee83285ce48efc58ba8cda00f016adb87e4d727f99707ee94896aa845",
+    "coordinate_checks": {
+      "max_latitude_offset_deg": 0.0,
+      "max_longitude_offset_deg": 0.0,
+      "all_173_points_exact_grid_centers": true
+    },
+    "numeric_checks": {
+      "nan_count": 0,
+      "p90_less_than_mean_count": 0,
+      "min_p90_minus_mean_c": 0.48981666564941406,
+      "mean_min_c": 0.5885151028633118,
+      "mean_max_c": 30.367483139038086,
+      "p90_min_c": 2.0169999599456787,
+      "p90_max_c": 31.351999282836914
+    },
+    "sample_29_125n_123_125e": {
+      "day_1": {
+        "mean_c": 17.425604,
+        "p90_c": 18.511
+      },
+      "day_200": {
+        "mean_c": 26.831818,
+        "p90_c": 28.033998
+      },
+      "day_366": {
+        "mean_c": 17.52109,
+        "p90_c": 18.694
+      }
+    },
+    "local_artifact": ".local/climatology/oisst_v2.1_1991_2020_hobday_daily_climatology_active-points.csv"
+  },
+  "import": {
+    "route": "POST /api/v1/data/climatology/import",
+    "baseline_id": 1,
+    "name": "NOAA OISSTv2.1 Hobday Daily Climatology 1991-2020 (NOC derived; Ocean Sentinel 173 cells)",
+    "imported_at": "2026-12-07T01:17:39.243171+00:00",
+    "point_count": 173,
+    "day_count": 366,
+    "row_count": 63318,
+    "is_standard_30y": true,
+    "stored_sha256_matches_file": true,
+    "duplicate_import_http_status": 409,
+    "duplicate_import_detail": "该气候态文件 SHA-256 已导入",
+    "provenance_correction": "The initially stored source URL omitted one relative-path segment; it was corrected to the exact STAC Item URL and an audit row records the correction."
+  },
+  "evaluation": {
+    "route": "POST /api/v1/alerts/mhw/evaluate",
+    "first_evaluation_at": "2026-12-07T01:17:51.960850+00:00",
+    "http_elapsed_seconds": 1.695,
+    "climatology_status": "standard_30y",
+    "detection_ready": true,
+    "evaluated_points": 173,
+    "no_observation_points": 0,
+    "degraded_points": 0,
+    "events_created": 2546,
+    "data_cutoff": "2026-01-07",
+    "repeat_evaluation": {
+      "at": "2026-12-07T01:18:40.943775+00:00",
+      "events_created": 2546,
+      "same_aggregate_count": true
+    },
+    "post_fix_recheck": {
+      "at": "2026-12-07T02:30:32.359558+00:00",
+      "reason": "Re-evaluate after observation-gap fail-closed and no-observation counting fixes.",
+      "http_elapsed_seconds": 2.199,
+      "evaluated_points": 173,
+      "no_observation_points": 0,
+      "degraded_points": 0,
+      "events_created": 2546,
+      "event_count_after": 2546,
+      "coverage_start": "2023-01-01",
+      "coverage_end": "2026-01-07",
+      "observation_count": 190819,
+      "data_cutoff": "2026-01-07"
+    },
+    "status_after_evaluation": {
+      "last_evaluated_at": "2026-12-07T01:17:51.960850+00:00",
+      "last_events_created": 2546,
+      "event_count": 2546
+    }
+  },
+  "event_summary": {
+    "events": 2546,
+    "unique_event_keys": 2546,
+    "points_with_events": 173,
+    "minimum_start_date": "2023-01-01",
+    "maximum_end_date": "2026-01-07",
+    "minimum_duration_days": 5,
+    "median_duration_days": 14,
+    "maximum_duration_days": 201,
+    "mean_intensity_average_c": 1.326288,
+    "duration_mismatch_count": 0,
+    "peak_outside_event_count": 0,
+    "exceedance_greater_than_duration_count": 0,
+    "top_events_by_cumulative_intensity": [
+      {
+        "event_id": 4896,
+        "point_id": 160,
+        "point_name": "网格 35.125°N 125.125°E",
+        "start_date": "2024-08-03",
+        "end_date": "2025-02-19",
+        "duration_days": 201,
+        "exceedance_days": 197,
+        "mean_intensity_c": 2.576309,
+        "max_intensity_c": 6.428941,
+        "cumulative_intensity": 517.838029,
+        "peak_date": "2024-09-20"
+      },
+      {
+        "event_id": 5053,
+        "point_id": 171,
+        "point_name": "网格 39.125°N 129.125°E",
+        "start_date": "2024-07-28",
+        "end_date": "2024-12-17",
+        "duration_days": 143,
+        "exceedance_days": 143,
+        "mean_intensity_c": 3.588433,
+        "max_intensity_c": 6.291334,
+        "cumulative_intensity": 513.145935,
+        "peak_date": "2024-11-14"
+      },
+      {
+        "event_id": 4956,
+        "point_id": 164,
+        "point_name": "网格 37.125°N 125.125°E",
+        "start_date": "2024-08-03",
+        "end_date": "2025-01-08",
+        "duration_days": 159,
+        "exceedance_days": 158,
+        "mean_intensity_c": 3.117085,
+        "max_intensity_c": 5.733728,
+        "cumulative_intensity": 495.61656,
+        "peak_date": "2024-09-19"
+      }
+    ]
+  },
+  "permissions_and_isolation": {
+    "v_mhw_events_rows": 2546,
+    "ocean_reader_v_mhw_events_count": 2546,
+    "api_events_total": 2546,
+    "api_events_first_page_items": 25,
+    "ai_manual_sql_v_mhw_events_count": 2546,
+    "static_alert_rules": 2,
+    "static_alerts": 0,
+    "static_threshold_path_mutated": false
+  },
+  "database_integrity": {
+    "baseline_daily_stat_rows": 63318,
+    "points_with_exactly_366_days": 173,
+    "min_days_per_point": 366,
+    "max_days_per_point": 366,
+    "p90_less_than_mean_rows": 0,
+    "min_p90_minus_mean_c": 0.4898166599999989
+  },
+  "tests": {
+    "backend_full_suite": "192 passed",
+    "frontend_full_suite": "54 passed",
+    "hobday_algorithm_tests": 18,
+    "mhw_frontend_test_cases": 8
+  },
+  "limitations": [
+    "The climatology is a third-party derived product hosted by NOC, not an original NOAA OISST file and not a physical station dataset.",
+    "The upstream Hobday +/-5-day percentile calculation was not independently recomputed from the 30 years of raw NOAA daily fields in this run.",
+    "The 2023-2026 observation window begins on 2023-01-01; an event that starts on that date may have begun before the loaded observation coverage.",
+    "Events ending on 2026-01-07 may continue beyond the current data cutoff.",
+    "Long events are plausible under the selected 1991-2020 baseline but must not be presented as an independent ecological or dynamical ocean forecast.",
+    "The source is published as 366 daily climatology slices; the project maps `tos_p90` directly to `p90_sst` and does not use the 31-day smoothed `tos_p90_ma`.",
+    "The generated CSV is an ignored local artifact; reproducibility requires the source snapshot ID and the checked SHA-256.",
+    "The 1996-2025 alternative was not used because its baseline overlaps 2023-2025 observation years."
+  ]
+}

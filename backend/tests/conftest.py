@@ -62,8 +62,7 @@ def db(db_session: Session) -> Session:
 @pytest.fixture
 def client(db_session: Session) -> Generator[TestClient, None, None]:
     app.dependency_overrides[get_db] = lambda: db_session
-    # Do not run production lifespan here: startup owns the application DB lock.
-    # The recovery operation is separately tested with this transaction-isolated session.
+    # Keep each request inside the fixture's rollback boundary.
     test_client = TestClient(app)
     yield test_client
     test_client.close()

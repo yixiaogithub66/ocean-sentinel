@@ -51,6 +51,20 @@ function authenticatedFetch(role: Role, extra: Record<string, unknown> = {}) {
       return respond({ items: [], total: 0, page: 1, page_size: 25 });
     if (path === "/alert-rules") return respond([]);
     if (path === "/data/sources") return respond([]);
+    if (path === "/data/incremental/status")
+      return respond({
+        source_id: 1,
+        source_code: "synthetic",
+        source_name: "Synthetic source",
+        initialized: false,
+        expected_points: 0,
+        latest_observation_date: null,
+        target_through: "2026-01-01",
+        watermark: null,
+        missing_dates: [],
+        missing_count: 0,
+        status: "uninitialized",
+      });
     if (path.startsWith("/data/imports?"))
       return respond({ items: [], total: 0, page: 1, page_size: 20 });
     if (path.startsWith("/ai/history?"))

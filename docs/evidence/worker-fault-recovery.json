@@ -1,0 +1,39 @@
+{
+  "captured_at": "2026-12-06T18:30:29+08:00",
+  "mode": "Windows native, USE_WORKER_JOBS=true, WORKER_LEASE_SECONDS=30, WORKER_HEARTBEAT_SECONDS=10",
+  "submission": {
+    "route": "POST /api/v1/forecasts/run",
+    "point_id": 140,
+    "horizon": 3,
+    "run_id": 5,
+    "job_id": 2,
+    "created_at": "2026-12-06T18:28:51.030000+08:00"
+  },
+  "fault": {
+    "action": "terminate worker launcher and child while job status was running attempt 1",
+    "killed_at": "2026-12-06T18:29:01.297770+08:00",
+    "observed_status_after_kill": "running",
+    "lease_seconds": 30,
+    "heartbeat_seconds": 10
+  },
+  "recovery": {
+    "worker_restarted": true,
+    "reclaimed_attempt": 2,
+    "job_status": "completed",
+    "finished_at": "2026-12-06T18:30:29.748999+08:00",
+    "run_status": "completed",
+    "forecast_rows_for_run": 3,
+    "horizons": [1, 2, 3],
+    "selected_mae": 0.308043,
+    "baseline_mae": 0.35125,
+    "model_mae": 0.308043
+  },
+  "checks": {
+    "lease_expiry_allowed_reclaim": true,
+    "attempt_count_incremented_to_two": true,
+    "job_and_forecast_run_status_consistent": true,
+    "single_set_of_three_forecast_rows": true,
+    "metric_equals_saved_three_horizon_average": true
+  },
+  "limitations": "This validates one local forced worker termination and lease reclaim. It does not prove Docker end-to-end, concurrent multi-worker throughput, or power-loss durability."
+}

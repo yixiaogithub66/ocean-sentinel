@@ -1,0 +1,246 @@
+{
+  "captured_at": "2026-12-07T01:25:43+08:00",
+  "environment": {
+    "mode": "Docker Compose, PostgreSQL 17.12, backend and worker from the same rebuilt image",
+    "os": "Microsoft Windows NT 10.0.26200.0",
+    "powershell": "7.6.9",
+    "docker_server": "29.8.0",
+    "compose": "5.5.1",
+    "postgresql": "17.12 (Debian 17.12-1.pgdg13+1)",
+    "alembic_revision": "g4d5e6f7a8b9",
+    "database_size": "58 MB",
+    "backend_image_id": "sha256:65244023577d118a7b46352b2c5481869a61a4c8f48956e391e63c5bddd3367f"
+  },
+  "migration_roundtrip": {
+    "database": "ocean_sentinel_test",
+    "path": "g4d5e6f7a8b9 -> f3c4d5e6a7b8 -> e2b3c4d5f6a7 -> f3c4d5e6a7b8 -> g4d5e6f7a8b9",
+    "downgrade_ok": true,
+    "upgrade_ok": true,
+    "alembic_check": "No new upgrade operations detected"
+  },
+  "dataset": {
+    "source": "NOAA OISST v2.1 gridded analysis cells; not physical stations",
+    "observation_count": 190819,
+    "observed_on_min": "2023-01-01",
+    "observed_on_max": "2026-01-07",
+    "active_analysis_cells": 173,
+    "database_sst_sum": 5044025.398693
+  },
+  "final_full_grid_run": {
+    "purpose": "release evidence after the frozen-snapshot, fencing and provenance hardening",
+    "eval_run_id": 2,
+    "job_id": 10,
+    "horizon": 3,
+    "status": "completed",
+    "attempt_count": 1,
+    "requested_points": 173,
+    "completed_points": 173,
+    "failed_points": 0,
+    "worker_processes": 4,
+    "created_at": "2026-12-06T16:54:30.106735+00:00",
+    "finished_at": "2026-12-06T17:10:29.798247+00:00",
+    "elapsed_seconds": 954.537,
+    "job_lifecycle_seconds": 959.691512,
+    "elapsed_seconds_semantics": "954.537 is the worker summary execution time; 959.691512 is run creation to completion. Neither is HTTP latency.",
+    "data_cutoff": "2026-01-07",
+    "frozen_observation_count": 190819,
+    "frozen_sst_sum": 5044025.398693,
+    "summary": {
+      "selected_mae_mean": 0.191312,
+      "baseline_mae_mean": 0.207756,
+      "model_mae_mean": 0.190071,
+      "selected_mae_median": 0.175694,
+      "skill_mean": 0.057561,
+      "beats_baseline_rate": 0.710983,
+      "selected_mae_min": 0.097031,
+      "selected_mae_max": 0.391036,
+      "aggregation": "unweighted mean across the 173 completed cells; not an area-weighted ocean mean"
+    },
+    "persisted_checks": {
+      "forecast_eval_runs_row": 1,
+      "forecast_runs_for_eval_run": 173,
+      "distinct_point_ids": 173,
+      "forecasts_for_eval_run": 519,
+      "distinct_run_horizons": 519
+    }
+  },
+  "golden_cell_equivalence": {
+    "purpose": "verify that the parallel full-grid entry point delegates to the existing direct backtest without changing the validated cell result",
+    "point_id": 140,
+    "data_cutoff": "2025-12-31",
+    "observation_count": 1096,
+    "sst_sum": 23932.769995,
+    "horizon": 3,
+    "evaluate_cell_seconds": 14.044666,
+    "direct_backtest_seconds": 13.27092,
+    "metrics_equal": true,
+    "parameters_equal": true,
+    "outputs_equal": true,
+    "selected_mae": 0.308043,
+    "baseline_mae": 0.35125,
+    "model_mae": 0.308043,
+    "selected_models_by_horizon": [
+      "hist_gradient_boosting_delta",
+      "hist_gradient_boosting_delta",
+      "hist_gradient_boosting_delta"
+    ],
+    "per_horizon_selected_mae": {
+      "1": 0.144945,
+      "2": 0.349032,
+      "3": 0.430153
+    },
+    "per_horizon_baseline_mae": {
+      "1": 0.175313,
+      "2": 0.385625,
+      "3": 0.492813
+    },
+    "per_horizon_test_interval_coverage": {
+      "1": 0.9375,
+      "2": 0.84375,
+      "3": 0.84375
+    },
+    "numeric_difference": 0.0
+  },
+  "fault_recovery_run": {
+    "purpose": "force a worker crash after partial progress and verify lease-bound continuation",
+    "submission": {
+      "route": "POST /api/v1/forecasts/evaluate",
+      "horizon": 1,
+      "eval_run_id": 3,
+      "job_id": 11,
+      "submitted_at": "2026-12-06T17:16:36.895075+00:00",
+      "initial_status": "pending"
+    },
+    "fault": {
+      "command": "docker compose kill -s SIGKILL worker",
+      "killed_at": "2026-12-06T17:17:15.684975+00:00",
+      "observed_job_state": "running",
+      "observed_eval_state": "running",
+      "completed_points_at_kill": 20,
+      "failed_points_at_kill": 0,
+      "attempt_count_at_kill": 1,
+      "lease_expires_at": "2026-12-06T17:18:08.253008+00:00",
+      "worker_container_present_after_kill": false
+    },
+    "pre_reclaim_observation": {
+      "observed_at": "2026-12-06T17:18:19.749235+00:00",
+      "job_state": "running",
+      "eval_state": "running",
+      "completed_points": 20,
+      "failed_points": 0,
+      "attempt_count": 1,
+      "item_status_counts": {
+        "completed": 20,
+        "running": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    "recovery": {
+      "worker_restarted_at": "2026-12-06T17:18:31.524314+00:00",
+      "reclaimed_attempt": 2,
+      "first_observed_reclaimed_state": "running|2|3",
+      "first_resumed_progress": 24,
+      "finished_at": "2026-12-06T17:22:53.350145+00:00",
+      "elapsed_seconds_from_submission": 376.446184,
+      "summary_elapsed_seconds_excluding_pause": 254.279,
+      "summary": {
+        "selected_mae_mean": 0.116712,
+        "baseline_mae_mean": 0.128448,
+        "model_mae_mean": 0.115904,
+        "selected_mae_median": 0.112595,
+        "skill_mean": 0.079003,
+        "beats_baseline_rate": 0.676301,
+        "selected_mae_min": 0.054219,
+        "selected_mae_max": 0.243555
+      }
+    },
+    "post_recovery_checks": {
+      "job_status": "completed",
+      "job_attempt_count": 2,
+      "job_max_attempts": 3,
+      "eval_status": "completed",
+      "requested_points": 173,
+      "completed_points": 173,
+      "failed_points": 0,
+      "worker_job_items": 173,
+      "distinct_item_point_ids": 173,
+      "items_completed_before_kill": 20,
+      "items_completed_after_reclaim": 153,
+      "original_completed_items_replaced": false,
+      "forecast_runs_created_before_kill": 20,
+      "forecast_runs_created_after_reclaim": 153,
+      "completed_item_points_without_late_duplicate": 20,
+      "forecast_runs_for_eval_run": 173,
+      "forecasts_for_eval_run": 173,
+      "unique_run_horizons": 173
+    },
+    "checks": {
+      "lease_expiry_allowed_reclaim": true,
+      "old_worker_stopped_writing": true,
+      "attempt_count_incremented_to_two": true,
+      "completed_cells_not_recomputed": true,
+      "partial_progress_was_persisted": true,
+      "final_counts_are_exact": true,
+      "job_and_eval_status_consistent": true
+    }
+  },
+  "api_probes": {
+    "authenticated": true,
+    "grid_summary": {
+      "method": "GET",
+      "path": "/api/v1/forecasts/grid-summary",
+      "http_status": 200,
+      "run_id": 3,
+      "run_status": "completed",
+      "horizon": 1,
+      "cells": 173,
+      "completed_cells": 173
+    },
+    "dashboard_spatial": {
+      "method": "GET",
+      "path": "/api/v1/dashboard?center_lat=29.125&center_lon=123.125&radius_km=200",
+      "http_status": 200,
+      "latest_date": "2026-01-07",
+      "point_count": 2,
+      "observation_count": 2206,
+      "dataset_kind": "NOAA gridded analysis cells; not physical stations",
+      "spatial_filter": {
+        "center_lat": 29.125,
+        "center_lon": 123.125,
+        "radius_km": 200.0,
+        "distance_method": "ocean_haversine_km; spherical WGS84 mean Earth radius"
+      }
+    },
+    "ai_query": {
+      "provider": "manual",
+      "forecast_view_count": {
+        "rows": 1,
+        "value": 519,
+        "truncated": false,
+        "note": "The view has 173 rows for each of 3 completed evaluation runs."
+      },
+      "mhw_view_count": {
+        "rows": 1,
+        "value": 0,
+        "truncated": false
+      },
+      "haversine_with_view": {
+        "rows": 1,
+        "value": 6,
+        "truncated": false,
+        "sql": "SELECT count(*) AS n FROM v_forecast_grid_summary WHERE ocean_haversine_km(latitude, longitude, 29.125, 123.125) <= 200"
+      },
+      "haversine_without_view": {
+        "http_status": 400,
+        "reason": "The SQL guard requires at least one authorized ocean data view; a bare function query is intentionally rejected."
+      }
+    }
+  },
+  "limitations": [
+    "The full-grid summary is an unweighted mean over completed cells; it is not an area-weighted ocean mean.",
+    "The interim run 1 used an earlier wrapper and is not release evidence for the hardened path.",
+    "A SIGKILL test covers one worker process and the PostgreSQL lease path; it does not establish power-loss durability or concurrent-worker throughput.",
+    "No real 30-year climateology file was available for stage 5, so marine heatwave detection remains degraded in the demo database."
+  ]
+}

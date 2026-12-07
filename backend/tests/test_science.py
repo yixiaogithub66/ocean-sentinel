@@ -17,7 +17,8 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Alert, AlertRule, Forecast, ForecastRun, ImportRun, MonitoringPoint, Observation
-from app.services import forecasting, ocean_data
+from app.schemas import ImportRequest
+from app.services import forecasting, job_manager, ocean_data
 from app.services.alerts import evaluate_alerts, rule_matches
 
 SYNTHETIC_CSV = b"time,zlev,latitude,longitude,sst,anom\nUTC,m,degrees_north,degrees_east,degree_C,degree_C\n2024-01-01T12:00:00Z,0,29.125,123.125,20.5,2.5\n2024-01-02T12:00:00Z,0,29.125,123.125,21.0,3.0\n"
@@ -46,6 +47,17 @@ def test_grid_centres_snap_inwards_and_encode_brackets() -> None:
 def test_import_size_and_coordinate_validation(bounds: dict[str, float], stride: int) -> None:
     with pytest.raises(ValueError):
         ocean_data.normalize_request("2023-01-01", "2025-12-31", bounds, stride)
+
+
+def test_recommended_three_year_import_window_is_accepted() -> None:
+    request = ImportRequest(start_date="2023-01-01", end_date="2025-12-31", stride=8)
+    assert (request.end_date - request.start_date).days + 1 == 1096
+    ocean_data.normalize_request(
+        request.start_date,
+        request.end_date,
+        ocean_data.DEFAULT_BOUNDS,
+        request.stride,
+    )
 
 
 def test_parse_real_format_masks_land_and_missing_anomaly() -> None:
@@ -328,10 +340,25 @@ def test_postgres_forecast_persists_real_computation_for_synthetic_fixture(
             )
         )
     db_session.commit()
-    result = forecasting.run_forecast(db_session, point_id=first.point_id, horizon=1)
+    job, pending_run, _ = job_manager.create_forecast_job(db_session, point_id=first.point_id, horizon=1)
+    db_session.commit()
+    claimed = job_manager.claim_job(db_session, worker_id="synthetic-forecast-worker")
+    assert claimed is not None and claimed.id == job.id
+    result = forecasting.run_forecast(
+        db_session,
+        point_id=first.point_id,
+        horizon=1,
+        run_id=pending_run.id,
+    )
+    assert job_manager.finish_job(
+        db_session,
+        job_id=job.id,
+        worker_id="synthetic-forecast-worker",
+    )
     stored_run = db_session.get(ForecastRun, result["run_id"])
     forecast = db_session.scalars(select(Forecast)).one()
     assert stored_run is not None and stored_run.status == "completed"
+    assert stored_run.job_id == job.id
     assert stored_run.metrics["per_horizon"]["1"]["test"]["selected"]["n"] >= 7
     assert forecast.target_date == stored_run.trained_until + timedelta(days=1)
     assert forecast.point_id == stored_run.point_id and forecast.predicted_sst == 21.0

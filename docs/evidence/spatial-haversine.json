@@ -1,0 +1,621 @@
+{
+  "captured_at": "2026-12-06T17:23:43.137Z",
+  "captured_at_local": "2026-12-07T01:23:43.137+08:00",
+  "scope": "T-037 regression evidence from the running Docker PostgreSQL database: environment and data volume, known-distance precision, API-equivalent radius plus 90-day query execution, read-only role permissions, and one authenticated radius HTTP request. No secrets or bearer tokens are recorded.",
+  "environment": {
+    "machine": {
+      "os": "Microsoft Windows 11 家庭版 中文版",
+      "version": "10.0.26200",
+      "build": "26200",
+      "architecture": "64 位",
+      "cpu": "Intel(R) Core(TM) i9-14900HX",
+      "logical_processors": 32,
+      "memory_gib": 31.8
+    },
+    "docker": {
+      "client_version": "29.8.0",
+      "server_version": "29.8.0",
+      "docker_desktop": "4.91.0 (239619)",
+      "compose_version": "5.5.1",
+      "engine_os": "linux",
+      "engine_arch": "amd64",
+      "kernel_version": "6.18.33.2-microsoft-standard-WSL2"
+    },
+    "compose_services": [
+      {
+        "service": "database",
+        "image": "postgres:17",
+        "state": "running",
+        "health": "healthy",
+        "published_ports": [],
+        "notes": "5432/tcp is exposed only on the container network"
+      },
+      {
+        "service": "backend",
+        "image": "ocean-sentinel-backend",
+        "state": "running",
+        "health": "healthy",
+        "published_ports": [
+          "127.0.0.1:8000->8000/tcp"
+        ]
+      },
+      {
+        "service": "web",
+        "image": "ocean-sentinel-web",
+        "state": "running",
+        "health": "healthy",
+        "published_ports": [
+          "127.0.0.1:5173->80/tcp"
+        ]
+      },
+      {
+        "service": "worker",
+        "image": "ocean-sentinel-worker",
+        "state": "running",
+        "health": "healthy",
+        "published_ports": [],
+        "notes": "No host port; 8000/tcp is container-internal"
+      }
+    ],
+    "postgresql": {
+      "image": "postgres:17",
+      "image_digest": "postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9",
+      "server_version": "17.12 (Debian 17.12-1.pgdg13+1)",
+      "server_version_num": 170012,
+      "database": "ocean_sentinel",
+      "current_migration_revision": "g4d5e6f7a8b9",
+      "postgis_installed": false
+    }
+  },
+  "dataset": {
+    "snapshot_utc": "2026-12-06T17:23:42.757Z",
+    "database_size_bytes": 60987059,
+    "database_size": "58 MB",
+    "observation_count": 190819,
+    "distinct_observation_dates": 1103,
+    "coverage_start": "2023-01-01",
+    "coverage_end": "2026-01-07",
+    "grid_cell_count": 173,
+    "active_grid_cell_count": 173,
+    "grid_cell_kind_counts": {
+      "analysis_cell": 173
+    },
+    "data_kind": "NOAA OISST v2.1 gridded analysis cells; not physical measuring stations",
+    "source_name": "NOAA OISST v2.1 日海温网格分析（最终版）",
+    "source_count": 1,
+    "forecast_eval_run_count": 3,
+    "forecast_eval_completed_count": 3,
+    "forecast_cell_metric_count": 519,
+    "forecast_grid_summary": {
+      "literal_requested_sql": "SELECT count(*) FROM public.v_forecast_grid_summary;",
+      "total_view_rows": 519,
+      "rows_by_eval_run": {
+        "1": 173,
+        "2": 173,
+        "3": 173
+      },
+      "latest_run_row_count": 173,
+      "latest_run_count_sql": "SELECT count(*) FROM public.v_forecast_grid_summary WHERE eval_run_id = (SELECT max(eval_run_id) FROM public.v_forecast_grid_summary);",
+      "interpretation": "The view has one row per forecast evaluation cell per evaluation run, not one row per cell overall. The literal total is 519 because three completed runs each persist 173 cell rows. Filtering to the latest run returns the expected 173 cells."
+    },
+    "mhw_events": {
+      "snapshot_state": "pre_climatology_import",
+      "base_table_rows": 0,
+      "view_rows": 0,
+      "interpretation": "Zero was correct at this spatial-benchmark snapshot because the standard climatology baseline had not yet been imported. It is not evidence that marine heatwaves never occur; see post_climatology_recheck for the later state."
+    },
+    "capture_sql": "SELECT json_build_object(\n  'captured_at_utc', to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'),\n  'alembic_revision', (SELECT version_num FROM public.alembic_version LIMIT 1),\n  'db_size_bytes', pg_database_size(current_database()),\n  'db_size_pretty', pg_size_pretty(pg_database_size(current_database())),\n  'observation_count', (SELECT count(*) FROM public.observations),\n  'distinct_days', (SELECT count(DISTINCT observed_on) FROM public.observations),\n  'coverage_start', (SELECT min(observed_on) FROM public.observations),\n  'coverage_end', (SELECT max(observed_on) FROM public.observations),\n  'point_count_total', (SELECT count(*) FROM public.monitoring_points),\n  'point_count_active', (SELECT count(*) FROM public.monitoring_points WHERE is_active),\n  'source_count', (SELECT count(*) FROM public.data_sources),\n  'forecast_eval_run_count', (SELECT count(*) FROM public.forecast_eval_runs),\n  'forecast_eval_completed_count', (SELECT count(*) FROM public.forecast_eval_runs WHERE status='completed'),\n  'forecast_cell_metric_count', (SELECT count(*) FROM public.forecast_cell_metrics),\n  'forecast_view_rows', (SELECT count(*) FROM public.v_forecast_grid_summary),\n  'forecast_view_per_run', (SELECT json_object_agg(eval_run_id,n ORDER BY eval_run_id) FROM (SELECT eval_run_id,count(*) n FROM public.v_forecast_grid_summary GROUP BY eval_run_id) s),\n  'mhw_base_count', (SELECT count(*) FROM public.mhw_events),\n  'mhw_view_rows', (SELECT count(*) FROM public.v_mhw_events),\n  'postgis_installed', EXISTS (SELECT 1 FROM pg_extension WHERE extname='postgis'),\n  'function_properties', (SELECT json_build_object('volatility',provolatile,'strict',proisstrict,'parallel',proparallel) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='ocean_haversine_km' LIMIT 1),\n  'function_result_0_0_0_1', public.ocean_haversine_km(0::double precision,0::double precision,0::double precision,1::double precision)\n)::text;"
+  },
+  "post_climatology_recheck": {
+    "checked_at_utc": "2026-12-07T01:30:57Z",
+    "checked_at_local": "2026-12-07T09:30:57+08:00",
+    "scope": "Current-state refresh only; it does not replace the earlier spatial precision and performance measurements.",
+    "database_size_bytes": 72226483,
+    "database_size": "69 MB",
+    "observation_count": 190819,
+    "distinct_observation_dates": 1103,
+    "coverage_start": "2023-01-01",
+    "coverage_end": "2026-01-07",
+    "active_grid_cell_count": 173,
+    "climatology_baseline_count": 1,
+    "climatology_daily_stat_rows": 63318,
+    "mhw_base_table_rows": 2546,
+    "v_mhw_events_rows_as_owner": 2546,
+    "ocean_reader_v_mhw_events_count": 2546,
+    "interpretation": "The standard 1991-2020 climatology and 2,546 MHW events were imported after the spatial benchmark snapshot. The earlier zero-row observations remain valid only for that earlier snapshot."
+  },
+  "precision": {
+    "sql": "SELECT public.ocean_haversine_km(0::double precision, 0::double precision, 0::double precision, 1::double precision);",
+    "expected_basis": "One degree on a great circle at the equator: 2 * pi * 6371.0088 / 360",
+    "earth_mean_radius_km": 6371.0088,
+    "expected_km": 111.1950802335329,
+    "observed_km": 111.1950802335329,
+    "absolute_error_km": 0.0,
+    "relative_error": 0.0,
+    "relative_error_percent": 0.0,
+    "function_signature": "public.ocean_haversine_km(double precision, double precision, double precision, double precision)",
+    "function_properties": {
+      "volatility": "i (IMMUTABLE)",
+      "strict": true,
+      "parallel_safety": "s (PARALLEL SAFE)"
+    },
+    "function_definition_sql": "CREATE OR REPLACE FUNCTION public.ocean_haversine_km(lat1 double precision, lon1 double precision, lat2 double precision, lon2 double precision)\n RETURNS double precision\n LANGUAGE sql\n IMMUTABLE PARALLEL SAFE STRICT\nAS $function$\n    SELECT 2.0 * 6371.0088 * asin(\n        least(\n            1.0::double precision,\n            sqrt(\n                power(sin(radians(lat2 - lat1) / 2.0), 2)\n                + cos(radians(lat1)) * cos(radians(lat2))\n                * power(sin(radians(lon2 - lon1) / 2.0), 2)\n            )\n        )\n    )\n$function$",
+    "coordinate_semantics": "Coordinates are WGS84 latitude/longitude values. Distance is spherical Haversine using the WGS84 mean Earth radius 6371.0088 km. This is not an ellipsoidal WGS84 geodesic and not PostGIS.",
+    "postgis_installed": false
+  },
+  "performance": {
+    "scope": "Database execution only on the live Docker PostgreSQL database. This is not API/HTTP latency.",
+    "role": "ocean_app",
+    "method": "One warm-up plus 7 measured EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) executions in one psql connection. All services were healthy and no worker job was queued or running: the preceding full-grid evaluation run 3 completed at 2026-12-07T01:22:53.350145+08:00.",
+    "result_rows": 180,
+    "latest_date": "2026-01-07",
+    "start_date": "2025-10-10",
+    "end_date": "2026-01-07",
+    "inclusive_calendar_days": 90,
+    "center": {
+      "latitude": 29.125,
+      "longitude": 123.125,
+      "radius_km": 200.0
+    },
+    "bounding_box": {
+      "south": 27.328377650017966,
+      "north": 30.921622349982034,
+      "west": 121.06833247680781,
+      "east": 125.18166752319219
+    },
+    "points_in_radius": 2,
+    "distinct_dates_returned": 90,
+    "warmup_execution_ms": 0.881,
+    "runs": [
+      {
+        "run": "RUN_1",
+        "execution_ms": 0.339,
+        "planning_ms": 0.327
+      },
+      {
+        "run": "RUN_2",
+        "execution_ms": 0.361,
+        "planning_ms": 0.295
+      },
+      {
+        "run": "RUN_3",
+        "execution_ms": 0.308,
+        "planning_ms": 0.293
+      },
+      {
+        "run": "RUN_4",
+        "execution_ms": 0.296,
+        "planning_ms": 0.279
+      },
+      {
+        "run": "RUN_5",
+        "execution_ms": 0.339,
+        "planning_ms": 0.29
+      },
+      {
+        "run": "RUN_6",
+        "execution_ms": 0.595,
+        "planning_ms": 0.296
+      },
+      {
+        "run": "RUN_7",
+        "execution_ms": 0.297,
+        "planning_ms": 0.281
+      }
+    ],
+    "execution_ms": [
+      0.339,
+      0.361,
+      0.308,
+      0.296,
+      0.339,
+      0.595,
+      0.297
+    ],
+    "sorted_execution_ms": [
+      0.296,
+      0.297,
+      0.308,
+      0.339,
+      0.339,
+      0.361,
+      0.595
+    ],
+    "median_execution_ms": 0.339,
+    "p95_method": "nearest-rank for 7 samples: ceil(0.95 * 7) = 7; P95 is the maximum sample",
+    "p95_execution_ms": 0.595,
+    "target_execution_ms": 2.0,
+    "target_met": true,
+    "query_sql": "SELECT o.id, o.point_id, p.name AS point_name, a.name AS area_name,\n       o.observed_on, o.sst, o.anomaly, o.source_id, o.quality_flag\nFROM public.observations o\nJOIN public.monitoring_points p ON o.point_id = p.id\nJOIN public.sea_areas a ON p.area_id = a.id\nWHERE p.latitude BETWEEN 27.328377650017966 AND 30.921622349982034\n  AND p.longitude BETWEEN 121.06833247680781 AND 125.18166752319219\n  AND public.ocean_haversine_km(p.latitude, p.longitude, 29.125, 123.125) <= 200.0\n  AND o.observed_on >= DATE '2025-10-10'\n  AND o.observed_on <= DATE '2026-01-07'\nORDER BY o.observed_on DESC, p.id, o.id",
+    "explain_sql": "EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT o.id, o.point_id, p.name AS point_name, a.name AS area_name,\n       o.observed_on, o.sst, o.anomaly, o.source_id, o.quality_flag\nFROM public.observations o\nJOIN public.monitoring_points p ON o.point_id = p.id\nJOIN public.sea_areas a ON p.area_id = a.id\nWHERE p.latitude BETWEEN 27.328377650017966 AND 30.921622349982034\n  AND p.longitude BETWEEN 121.06833247680781 AND 125.18166752319219\n  AND public.ocean_haversine_km(p.latitude, p.longitude, 29.125, 123.125) <= 200.0\n  AND o.observed_on >= DATE '2025-10-10'\n  AND o.observed_on <= DATE '2026-01-07'\nORDER BY o.observed_on DESC, p.id, o.id;",
+    "pagination_note": "The benchmark intentionally did not add an API page LIMIT, so all 180 matching rows were sorted and produced. The HTTP observations endpoint also performs a count query and a separately paginated query; those API-level costs are outside this target.",
+    "plan_summary": {
+      "root_node": "Sort",
+      "sort_key": [
+        "o.observed_on DESC",
+        "o.point_id",
+        "o.id"
+      ],
+      "actual_rows": 180,
+      "points_prefilter": "Bitmap Index Scan on ix_monitoring_points_lat_lon with latitude/longitude bounds",
+      "exact_spatial_filter": "Bitmap Heap Scan Filter ocean_haversine_km(latitude, longitude, 29.125, 123.125) <= 200",
+      "observation_access": "Bitmap Index Scan on ix_observations_point_date per point, 90 rows each",
+      "shared_hit_blocks": 192,
+      "shared_read_blocks": 0
+    },
+    "representative_plan": {
+      "run": "RUN_1",
+      "execution_ms": 0.339,
+      "plan": {
+        "Plan": {
+          "Node Type": "Sort",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 316.91,
+          "Total Cost": 317.12,
+          "Plan Rows": 85,
+          "Plan Width": 317,
+          "Actual Startup Time": 0.29,
+          "Actual Total Time": 0.297,
+          "Actual Rows": 180,
+          "Actual Loops": 1,
+          "Sort Key": [
+            "o.observed_on DESC",
+            "o.point_id",
+            "o.id"
+          ],
+          "Sort Method": "quicksort",
+          "Sort Space Used": 49,
+          "Sort Space Type": "Memory",
+          "Shared Hit Blocks": 192,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Nested Loop",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Join Type": "Inner",
+              "Startup Cost": 9.88,
+              "Total Cost": 314.18,
+              "Plan Rows": 85,
+              "Plan Width": 317,
+              "Actual Startup Time": 0.091,
+              "Actual Total Time": 0.228,
+              "Actual Rows": 180,
+              "Actual Loops": 1,
+              "Inner Unique": false,
+              "Shared Hit Blocks": 192,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Nested Loop",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Join Type": "Inner",
+                  "Startup Cost": 4.38,
+                  "Total Cost": 16.12,
+                  "Plan Rows": 1,
+                  "Plan Width": 249,
+                  "Actual Startup Time": 0.07,
+                  "Actual Total Time": 0.079,
+                  "Actual Rows": 2,
+                  "Actual Loops": 1,
+                  "Inner Unique": true,
+                  "Shared Hit Blocks": 6,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Heap Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Relation Name": "monitoring_points",
+                      "Alias": "p",
+                      "Startup Cost": 4.24,
+                      "Total Cost": 7.88,
+                      "Plan Rows": 1,
+                      "Plan Width": 35,
+                      "Actual Startup Time": 0.065,
+                      "Actual Total Time": 0.073,
+                      "Actual Rows": 2,
+                      "Actual Loops": 1,
+                      "Recheck Cond": "((latitude >= '27.328377650017966'::double precision) AND (latitude <= '30.921622349982034'::double precision) AND (longitude >= '121.06833247680781'::double precision) AND (longitude <= '125.18166752319219'::double precision))",
+                      "Rows Removed by Index Recheck": 0,
+                      "Filter": "(ocean_haversine_km(latitude, longitude, '29.125'::double precision, '123.125'::double precision) <= '200'::double precision)",
+                      "Rows Removed by Filter": 0,
+                      "Exact Heap Blocks": 1,
+                      "Lossy Heap Blocks": 0,
+                      "Shared Hit Blocks": 2,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared Written Blocks": 0,
+                      "Local Hit Blocks": 0,
+                      "Local Read Blocks": 0,
+                      "Local Dirtied Blocks": 0,
+                      "Local Written Blocks": 0,
+                      "Temp Read Blocks": 0,
+                      "Temp Written Blocks": 0,
+                      "Plans": [
+                        {
+                          "Node Type": "Bitmap Index Scan",
+                          "Parent Relationship": "Outer",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Index Name": "ix_monitoring_points_lat_lon",
+                          "Startup Cost": 0.0,
+                          "Total Cost": 4.23,
+                          "Plan Rows": 2,
+                          "Plan Width": 0,
+                          "Actual Startup Time": 0.004,
+                          "Actual Total Time": 0.004,
+                          "Actual Rows": 2,
+                          "Actual Loops": 1,
+                          "Index Cond": "((latitude >= '27.328377650017966'::double precision) AND (latitude <= '30.921622349982034'::double precision) AND (longitude >= '121.06833247680781'::double precision) AND (longitude <= '125.18166752319219'::double precision))",
+                          "Shared Hit Blocks": 1,
+                          "Shared Read Blocks": 0
+                        }
+                      ]
+                    },
+                    {
+                      "Node Type": "Index Scan",
+                      "Parent Relationship": "Inner",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Scan Direction": "Forward",
+                      "Index Name": "pk_sea_areas",
+                      "Relation Name": "sea_areas",
+                      "Alias": "a",
+                      "Startup Cost": 0.14,
+                      "Total Cost": 8.16,
+                      "Plan Rows": 1,
+                      "Plan Width": 222,
+                      "Actual Startup Time": 0.002,
+                      "Actual Total Time": 0.002,
+                      "Actual Rows": 1,
+                      "Actual Loops": 2,
+                      "Index Cond": "(id = p.area_id)",
+                      "Rows Removed by Index Recheck": 0,
+                      "Shared Hit Blocks": 4,
+                      "Shared Read Blocks": 0
+                    }
+                  ]
+                },
+                {
+                  "Node Type": "Bitmap Heap Scan",
+                  "Parent Relationship": "Inner",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Relation Name": "observations",
+                  "Alias": "o",
+                  "Startup Cost": 5.5,
+                  "Total Cost": 297.22,
+                  "Plan Rows": 85,
+                  "Plan Width": 68,
+                  "Actual Startup Time": 0.017,
+                  "Actual Total Time": 0.064,
+                  "Actual Rows": 90,
+                  "Actual Loops": 2,
+                  "Recheck Cond": "((point_id = p.id) AND (observed_on >= '2025-10-10'::date) AND (observed_on <= '2026-01-07'::date))",
+                  "Rows Removed by Index Recheck": 0,
+                  "Exact Heap Blocks": 180,
+                  "Lossy Heap Blocks": 0,
+                  "Shared Hit Blocks": 186,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0,
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Index Name": "ix_observations_point_date",
+                      "Startup Cost": 0.0,
+                      "Total Cost": 5.48,
+                      "Plan Rows": 85,
+                      "Plan Width": 0,
+                      "Actual Startup Time": 0.009,
+                      "Actual Total Time": 0.009,
+                      "Actual Rows": 90,
+                      "Actual Loops": 2,
+                      "Index Cond": "((point_id = p.id) AND (observed_on >= '2025-10-10'::date) AND (observed_on <= '2026-01-07'::date))",
+                      "Shared Hit Blocks": 6,
+                      "Shared Read Blocks": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 18,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 0.327,
+        "Triggers": [],
+        "Execution Time": 0.339
+      }
+    }
+  },
+  "permissions": {
+    "role": "ocean_reader",
+    "database": "ocean_sentinel",
+    "method": "Every probe used a separate psql process and a fresh network connection to 127.0.0.1 inside the database container. The role password was sourced from the container environment and is not recorded.",
+    "role_settings": {
+      "current_user": "ocean_reader",
+      "default_transaction_read_only": "on",
+      "transaction_read_only": "on",
+      "statement_timeout": "5s"
+    },
+    "role_settings_sql": "SELECT current_user, current_database(), current_setting('default_transaction_read_only'), current_setting('statement_timeout'), current_setting('transaction_read_only');",
+    "probes": [
+      {
+        "name": "forecast_grid_summary_total",
+        "new_connection": true,
+        "sql": "SELECT count(*) FROM public.v_forecast_grid_summary;",
+        "outcome": "success",
+        "psql_exit_code": 0,
+        "sqlstate": "00000",
+        "result": 519,
+        "interpretation": "The literal requested count is 519 because the view exposes 173 rows for each of 3 completed evaluation runs. This is not a permission failure and does not mean 519 distinct cells exist."
+      },
+      {
+        "name": "forecast_grid_summary_latest_run",
+        "new_connection": true,
+        "sql": "SELECT count(*) FROM public.v_forecast_grid_summary WHERE eval_run_id = (SELECT max(eval_run_id) FROM public.v_forecast_grid_summary);",
+        "outcome": "success",
+        "psql_exit_code": 0,
+        "sqlstate": "00000",
+        "result": 173,
+        "interpretation": "Latest run-specific count is the expected 173 cells."
+      },
+      {
+        "name": "forecast_grid_summary_per_run",
+        "new_connection": true,
+        "sql": "SELECT string_agg(eval_run_id::text || ':' || n, ',' ORDER BY eval_run_id) FROM (SELECT eval_run_id, count(*) AS n FROM public.v_forecast_grid_summary GROUP BY eval_run_id) s;",
+        "outcome": "success",
+        "psql_exit_code": 0,
+        "sqlstate": "00000",
+        "result": "1:173,2:173,3:173"
+      },
+      {
+        "name": "mhw_events",
+        "new_connection": true,
+        "sql": "SELECT count(*) FROM public.v_mhw_events;",
+        "outcome": "success",
+        "psql_exit_code": 0,
+        "sqlstate": "00000",
+        "result": 0,
+        "interpretation": "At this probe time, before the standard climatology import, zero was correct. The current recheck after import returns 2,546 for ocean_reader; see post_climatology_recheck."
+      },
+      {
+        "name": "haversine_function",
+        "new_connection": true,
+        "sql": "SELECT public.ocean_haversine_km(0::double precision, 0::double precision, 0::double precision, 1::double precision);",
+        "outcome": "success",
+        "psql_exit_code": 0,
+        "sqlstate": "00000",
+        "result": 111.1950802335329
+      },
+      {
+        "name": "users_denied",
+        "new_connection": true,
+        "sql": "SELECT count(*) FROM public.users;",
+        "outcome": "rejected",
+        "rejected": true,
+        "psql_exit_code": 0,
+        "psql_exit_code_note": "ON_ERROR_STOP was disabled for this isolation probe so the SQLSTATE meta-command could run; rejection is established by SQLSTATE 42501.",
+        "sqlstate": "42501",
+        "error_excerpt": "ERROR: 42501: permission denied for table users"
+      },
+      {
+        "name": "worker_jobs_denied",
+        "new_connection": true,
+        "sql": "SELECT count(*) FROM public.worker_jobs;",
+        "outcome": "rejected",
+        "rejected": true,
+        "psql_exit_code": 0,
+        "psql_exit_code_note": "ON_ERROR_STOP was disabled for this isolation probe so the SQLSTATE meta-command could run; rejection is established by SQLSTATE 42501.",
+        "sqlstate": "42501",
+        "error_excerpt": "ERROR: 42501: permission denied for table worker_jobs"
+      }
+    ]
+  },
+  "api_probe": {
+    "attempted": true,
+    "authentication": "POST /api/v1/auth/login using the configured bootstrap administrator from the ignored .env file. Credentials and the bearer token are intentionally omitted.",
+    "login_http_status": 200,
+    "request": {
+      "method": "GET",
+      "path": "/api/v1/dashboard",
+      "query": {
+        "center_lat": 29.125,
+        "center_lon": 123.125,
+        "radius_km": 200
+      }
+    },
+    "http_status": 200,
+    "spatial_filter": {
+      "center_lat": 29.125,
+      "center_lon": 123.125,
+      "radius_km": 200.0,
+      "distance_method": "ocean_haversine_km; spherical WGS84 mean Earth radius"
+    },
+    "response_summary": {
+      "latest_date": "2026-01-07",
+      "point_count": 2,
+      "observation_count": 2206,
+      "dataset_kind": "NOAA gridded analysis cells; not physical stations"
+    },
+    "response_top_level_keys": [
+      "latest_date",
+      "observation_count",
+      "point_count",
+      "active_alert_count",
+      "mean_sst",
+      "mean_anomaly",
+      "source_name",
+      "coverage_start",
+      "coverage_end",
+      "areas",
+      "trend",
+      "points",
+      "recent_alerts",
+      "dataset_kind",
+      "stale_days",
+      "spatial_filter"
+    ],
+    "notes": "This was an authenticated dashboard radius request and response-shape check, not an HTTP performance benchmark. Dashboard observation_count covers the full available history for the two in-radius cells, not only the 90-day performance window."
+  },
+  "limitations": [
+    "Performance measures PostgreSQL EXPLAIN ANALYZE execution time on one warm, local Docker database and one fixed center/radius/date window. It excludes HTTP transfer, FastAPI serialization, client latency, and concurrent API traffic.",
+    "Seven samples provide limited statistical confidence. Nearest-rank P95 equals the maximum sample because ceil(0.95 * 7) = 7.",
+    "The benchmark query deliberately returns all 180 matching rows without the API page LIMIT, so pagination did not make the target easier to meet. It is not a measurement of the endpoint's count-plus-page two-query HTTP path.",
+    "Haversine uses a spherical mean Earth radius of 6371.0088 km over WGS84 coordinates. It is not an ellipsoidal geodesic, route distance, PostGIS operation, or a complex-polygon spatial index.",
+    "The literal v_forecast_grid_summary count is 519 across three successful 173-cell evaluation runs. Only a run-scoped query returns 173; reporting the literal total as 173 would be incorrect.",
+    "The v_mhw_events zero-row observations in this file are a pre-climatology snapshot from before the standard baseline import. The post_climatology_recheck records the later 2,546-row state; neither value is a claim about heatwaves outside the loaded observation window.",
+    "The database snapshot and view counts can change when imports or evaluations run. NOAA OISST rows are gridded analysis cells, not physical measuring stations.",
+    "The API probe records one authenticated dashboard request only; other spatial endpoints and HTTP-level concurrency were not re-benchmarked here."
+  ]
+}

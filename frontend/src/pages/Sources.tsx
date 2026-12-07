@@ -13,7 +13,7 @@ import {
 } from "../icons";
 import { api, post } from "../api";
 import { useAuth } from "../App";
-import type { GenericRow, Page } from "../types";
+import type { GenericRow, IncrementalStatus, Page } from "../types";
 import {
   ErrorNotice,
   Field,
@@ -52,19 +52,29 @@ interface ImportRun {
   finished_at: string | null;
   records_imported: number;
   records_skipped: number;
+  data_maturity?: string;
   error_message: string | null;
   provenance: GenericRow;
+  job_id?: number | null;
+  job_status?: string | null;
+  job_attempt_count?: number | null;
+  job_max_attempts?: number | null;
+  job_heartbeat_at?: string | null;
+  job_lease_expires_at?: string | null;
 }
 export default function SourcesPage() {
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
+  const [syncPending, setSyncPending] = useState(false);
+  const [refetchPending, setRefetchPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [message, setMessage] = useState<{
     text: string;
     tone: "info" | "success";
   } | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<ImportRun | null>(null);
+  const [refetchDate, setRefetchDate] = useState("");
   const { isAdmin } = useAuth();
   const client = useQueryClient();
   const sources = useQuery({
@@ -82,6 +92,10 @@ export default function SourcesPage() {
         ? 3000
         : false,
   });
+  const incremental = useQuery({
+    queryKey: ["incremental-status"],
+    queryFn: () => api<IncrementalStatus>("/data/incremental/status"),
+  });
   const currentDetail = imports.data?.items.find(
     (run) => run.id === selectedDetail?.id,
   );
@@ -98,20 +112,21 @@ export default function SourcesPage() {
     setError(null);
     setMessage(null);
     try {
-      const result = await post<{ id: number; status: string }>(
-        "/data/import",
-        {
-          start_date: form.get("start_date"),
-          end_date: form.get("end_date"),
-          stride: Number(form.get("stride")),
-          bounds: {
-            west: Number(form.get("west")),
-            east: Number(form.get("east")),
-            south: Number(form.get("south")),
-            north: Number(form.get("north")),
-          },
+      const result = await post<{
+        id: number;
+        status: string;
+        job_id?: number;
+      }>("/data/import", {
+        start_date: form.get("start_date"),
+        end_date: form.get("end_date"),
+        stride: Number(form.get("stride")),
+        bounds: {
+          west: Number(form.get("west")),
+          east: Number(form.get("east")),
+          south: Number(form.get("south")),
+          north: Number(form.get("north")),
         },
-      );
+      });
       if (result.status === "failed") {
         throw new Error(
           `导入任务 #${result.id} 返回失败状态，请查看运行记录。`,
@@ -129,11 +144,71 @@ export default function SourcesPage() {
       setOpen(false);
       setPage(1);
       await client.invalidateQueries({ queryKey: ["imports"] });
+      await client.invalidateQueries({ queryKey: ["incremental-status"] });
     } catch (e) {
       setError(e);
       await client.invalidateQueries({ queryKey: ["imports"] });
     } finally {
       setPending(false);
+    }
+  }
+  async function startIncrementalSync() {
+    if (syncPending || !isAdmin) return;
+    setSyncPending(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const result = await post<{
+        status: string;
+        run_id?: number;
+        job_id?: number;
+        missing_dates?: string[];
+      }>("/data/incremental/sync", {
+        through_date: incremental.data?.target_through,
+      });
+      if (result.status === "up_to_date") {
+        setMessage({
+          tone: "success",
+          text: "水位已覆盖截至目标日的完整日期。",
+        });
+      } else if (result.job_id) {
+        setMessage({
+          tone: "info",
+          text: `增量任务 #${result.job_id} 已受理，待处理 ${result.missing_dates?.length ?? 0} 个日期。`,
+        });
+      } else {
+        throw new Error("接口未返回增量任务编号，状态未确认。");
+      }
+      await client.invalidateQueries({ queryKey: ["imports"] });
+      await client.invalidateQueries({ queryKey: ["incremental-status"] });
+    } catch (e) {
+      setError(e);
+    } finally {
+      setSyncPending(false);
+    }
+  }
+  async function startRefetch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (refetchPending || !isAdmin || !refetchDate) return;
+    setRefetchPending(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const result = await post<{
+        status: string;
+        job_id: number;
+        run_id: number;
+      }>("/data/incremental/refetch", { target_date: refetchDate });
+      setMessage({
+        tone: "info",
+        text: `日期 ${refetchDate} 的复核任务 #${result.job_id} 已受理。`,
+      });
+      await client.invalidateQueries({ queryKey: ["imports"] });
+      await client.invalidateQueries({ queryKey: ["incremental-status"] });
+    } catch (e) {
+      setError(e);
+    } finally {
+      setRefetchPending(false);
     }
   }
   const activeRuns = imports.data?.items.filter(
@@ -236,6 +311,125 @@ export default function SourcesPage() {
           icon={<Fingerprint size={18} aria-hidden="true" />}
         />
       </div>
+      <Panel
+        title="增量水位"
+        subtitle="只在水位之后缺少完整网格集合的日期进入同步任务；失败不会推进水位。"
+        action={
+          <button
+            className="button secondary small"
+            onClick={() => void incremental.refetch()}
+            disabled={incremental.isFetching}
+            aria-busy={incremental.isFetching}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            {incremental.isFetching ? "正在刷新…" : "刷新水位"}
+          </button>
+        }
+      >
+        <QueryState
+          query={incremental}
+          empty={!incremental.data}
+          emptyTitle="尚无水位记录"
+          emptyDescription="完成一次基准导入后，系统会建立来源水位。"
+        >
+          {incremental.data && (
+            <div className="incremental-panel">
+              {!incremental.data.initialized ? (
+                <Notice tone="warning">
+                  尚未建立完整基准水位。请先导入历史区间，系统不会把未知日期当作已同步。
+                </Notice>
+              ) : (
+                <>
+                  <div className="detail-grid">
+                    <div>
+                      <span>最新完整日</span>
+                      <strong className="mono">
+                        {incremental.data.watermark?.latest_complete_date ??
+                          "—"}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>目标截止日</span>
+                      <strong className="mono">
+                        {incremental.data.target_through}
+                      </strong>
+                    </div>
+                    <div>
+                      <span>活动网格</span>
+                      <strong>{incremental.data.expected_points} 个</strong>
+                    </div>
+                    <div>
+                      <span>待补日期</span>
+                      <strong>{incremental.data.missing_count} 天</strong>
+                    </div>
+                    <div>
+                      <span>final 修订累计</span>
+                      <strong>
+                        {incremental.data.watermark?.revision_count ?? 0} 条点值
+                      </strong>
+                    </div>
+                    <div>
+                      <span>最近尝试</span>
+                      <strong className="mono">
+                        {incremental.data.watermark?.last_attempted_date ?? "—"}
+                      </strong>
+                    </div>
+                  </div>
+                  {incremental.data.watermark?.last_error && (
+                    <ErrorNotice
+                      error={new Error(incremental.data.watermark.last_error)}
+                    />
+                  )}
+                  {incremental.data.missing_dates.length > 0 && (
+                    <p className="muted">
+                      待处理日期：{" "}
+                      <span className="mono">
+                        {incremental.data.missing_dates.slice(0, 8).join("、")}
+                        {incremental.data.missing_dates.length > 8
+                          ? ` … 共 ${incremental.data.missing_count} 天`
+                          : ""}
+                      </span>
+                    </p>
+                  )}
+                  <div className="incremental-actions">
+                    <button
+                      className="button primary"
+                      disabled={!isAdmin || syncPending}
+                      title={!isAdmin ? "需要管理员权限" : undefined}
+                      onClick={() => void startIncrementalSync()}
+                    >
+                      <RefreshCw size={16} aria-hidden="true" />
+                      {syncPending ? "正在创建增量任务…" : "同步缺失日期"}
+                    </button>
+                    <form
+                      className="incremental-refetch"
+                      onSubmit={(event) => void startRefetch(event)}
+                    >
+                      <Field label="单日复核">
+                        <input
+                          type="date"
+                          value={refetchDate}
+                          max={new Date().toISOString().slice(0, 10)}
+                          onChange={(event) =>
+                            setRefetchDate(event.target.value)
+                          }
+                        />
+                      </Field>
+                      <button
+                        className="button secondary"
+                        disabled={!isAdmin || refetchPending || !refetchDate}
+                        title={!isAdmin ? "需要管理员权限" : undefined}
+                      >
+                        {refetchPending ? "正在提交复核…" : "重新拉取该日"}
+                      </button>
+                    </form>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </QueryState>
+      </Panel>
       <Panel title="数据源目录" subtitle="产品身份、授权说明与原始入口">
         <QueryState
           query={sources}
@@ -321,6 +515,13 @@ export default function SourcesPage() {
                     <td className="mono">{dateTime(run.started_at)}</td>
                     <td>
                       <Tag value={run.status} />
+                      {run.job_id && (
+                        <small className="table-subline mono">
+                          任务 #{run.job_id} · {run.data_maturity ?? "final"} ·
+                          尝试 {run.job_attempt_count ?? 0}/
+                          {run.job_max_attempts ?? "—"}
+                        </small>
+                      )}
                     </td>
                     <td>
                       <button
@@ -522,6 +723,24 @@ export default function SourcesPage() {
                 {number(detail.records_skipped, 0)}
               </strong>
             </div>
+            <div>
+              <span>执行模式</span>
+              <strong className="mono">
+                {detail.job_id
+                  ? `任务 #${detail.job_id} · ${detail.job_status ?? "—"}`
+                  : "历史单进程记录"}
+              </strong>
+            </div>
+            {detail.job_id && (
+              <div>
+                <span>尝试 / 最近心跳</span>
+                <strong className="mono">
+                  {detail.job_attempt_count ?? 0}/
+                  {detail.job_max_attempts ?? "—"} ·{" "}
+                  {dateTime(detail.job_heartbeat_at)}
+                </strong>
+              </div>
+            )}
           </div>
           {detail.error_message && (
             <ErrorNotice error={new Error(detail.error_message)} />

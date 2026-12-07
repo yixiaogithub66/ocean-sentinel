@@ -12,6 +12,9 @@ from app.services.sql_guard import UnsafeSQL, validate_sql
     "SELECT date_trunc('month', observed_on), AVG(sst) FROM public.v_observations GROUP BY 1",
     "SELECT sst FROM v_observations UNION ALL SELECT sst FROM v_latest_observations",
     "SELECT * FROM v_observations WHERE observed_on >= CURRENT_DATE - INTERVAL '7 days'",
+    "SELECT point_name, selected_mae FROM v_forecast_grid_summary WHERE cell_status = 'completed' ORDER BY selected_mae LIMIT 20",
+    "SELECT point_name, start_date, duration_days FROM v_mhw_events WHERE climatology_status = 'standard_30y' ORDER BY start_date DESC LIMIT 20",
+    "SELECT ocean_haversine_km(latitude, longitude, 29.125, 123.125) AS distance_km FROM v_observations WHERE ocean_haversine_km(latitude, longitude, 29.125, 123.125) <= 200 LIMIT 20",
 ])
 def test_supported_science_queries(query):
     normalized = validate_sql(query, 50)

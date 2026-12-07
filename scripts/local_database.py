@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import argparse
 import os
-from pathlib import Path
 import secrets
 import shutil
 import subprocess
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / ".local"
@@ -31,7 +31,15 @@ def ensure_env() -> dict[str, str]:
     for key, username, password_key in (("DATABASE_URL", "ocean_app", "APP_DB_PASSWORD"), ("SQL_READONLY_DATABASE_URL", "ocean_reader", "READONLY_DB_PASSWORD")):
         if not current.get(key, "").strip() or "CHANGE_ME" in current[key]:
             current[key] = f"postgresql+psycopg://{username}:{current[password_key]}@127.0.0.1:55432/ocean_sentinel"
-    for key, value in {"DEEPSEEK_API_KEY": "", "DEEPSEEK_BASE_URL": "https://api.deepseek.com", "DEEPSEEK_MODEL": "deepseek-flash", "SQL_MAX_ROWS": "500", "SQL_TIMEOUT_MS": "5000", "BOOTSTRAP_ADMIN_USERNAME": "admin"}.items():
+    defaults = {
+        "DEEPSEEK_API_KEY": "",
+        "DEEPSEEK_BASE_URL": "https://api.deepseek.com",
+        "DEEPSEEK_MODEL": "deepseek-flash",
+        "SQL_MAX_ROWS": "500",
+        "SQL_TIMEOUT_MS": "5000",
+        "BOOTSTRAP_ADMIN_USERNAME": "admin",
+    }
+    for key, value in defaults.items():
         current.setdefault(key, value)
     ENV.write_text("# Local credentials; ignored by Git. Do not share this file.\n" + "\n".join(f"{k}={v}" for k, v in current.items()) + "\n", encoding="utf-8")
     return current
@@ -87,7 +95,15 @@ def provision(values: dict[str, str], grant_views: bool = False) -> None:
             conn.execute("REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ocean_reader")
             conn.execute("GRANT USAGE ON SCHEMA public TO ocean_reader")
             if grant_views:
-                views = ("v_observations", "v_latest_observations", "v_alerts", "v_forecasts", "v_area_daily")
+                views = (
+                    "v_observations",
+                    "v_latest_observations",
+                    "v_alerts",
+                    "v_forecasts",
+                    "v_area_daily",
+                    "v_forecast_grid_summary",
+                    "v_mhw_events",
+                )
                 for view in views:
                     if conn.execute("SELECT to_regclass(%s)", (f"public.{view}",)).fetchone()[0]:
                         conn.execute(sql.SQL("GRANT SELECT ON {} TO ocean_reader").format(sql.Identifier(view)))

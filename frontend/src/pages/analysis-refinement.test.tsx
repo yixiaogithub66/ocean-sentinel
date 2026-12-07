@@ -10,7 +10,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import ForecastsPage from "./Forecasts";
 import SourcesPage from "./Sources";
-import type { ForecastData, ForecastRun, Point } from "../types";
+import type {
+  ForecastData,
+  ForecastRun,
+  IncrementalStatus,
+  Point,
+} from "../types";
 
 vi.mock("../App", () => ({
   useAuth: () => ({ canAnalyze: true, isAdmin: true }),
@@ -63,6 +68,37 @@ const importPage = (items = [importRun]) => ({
   page: 1,
   page_size: 20,
 });
+const incrementalFixture: IncrementalStatus = {
+  source_id: 1,
+  source_code: "noaa-oisst-v2.1-final",
+  source_name: "NOAA OISST v2.1",
+  initialized: true,
+  expected_points: 173,
+  latest_observation_date: "2026-01-01",
+  target_through: "2026-01-08",
+  watermark: {
+    id: 1,
+    source_id: 1,
+    latest_complete_date: "2025-12-31",
+    last_attempted_date: "2026-01-01",
+    last_success_at: "2026-01-01T00:00:00Z",
+    last_error: null,
+    revision_count: 2,
+    updated_at: "2026-01-01T00:00:00Z",
+  },
+  missing_dates: [
+    "2026-01-01",
+    "2026-01-02",
+    "2026-01-03",
+    "2026-01-04",
+    "2026-01-05",
+    "2026-01-06",
+    "2026-01-07",
+    "2026-01-08",
+  ],
+  missing_count: 8,
+  status: "update_available",
+};
 const respond = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -172,6 +208,23 @@ describe("Forecast status boundaries (synthetic HTTP fixtures)", () => {
     expect(screen.queryByText(/预测运行 #23 已完成/)).not.toBeInTheDocument();
   });
 
+  it("hides the older successful run when the forecast request returns a real HTTP error", async () => {
+    const oldRun = forecastRun(20, "completed");
+    const data: ForecastData = { runs: [oldRun], items: [] };
+    forecastFetch(
+      () => data,
+      async () => respond({ detail: "合成预测请求失败原因" }, 422),
+    );
+    mount("forecasts");
+    expect(await screen.findByText("选定模型测试 MAE")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "运行预测" }));
+    expect(await screen.findByText("本次预测未完成")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("合成预测请求失败原因");
+    expect(screen.queryByText("选定模型测试 MAE")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /查看/ }));
+    expect(await screen.findByText("选定模型测试 MAE")).toBeInTheDocument();
+  });
+
   it("reports an unrecognized service status without claiming success", async () => {
     let data: ForecastData = { runs: [], items: [] };
     forecastFetch(
@@ -193,10 +246,54 @@ describe("Forecast status boundaries (synthetic HTTP fixtures)", () => {
 });
 
 describe("Import detail refresh boundaries (synthetic HTTP fixtures)", () => {
+  it("submits missing incremental dates and reports the accepted job", async () => {
+    let posted: Record<string, unknown> | null = null;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const path = String(input).replace("/api/v1", "");
+      if (path === "/data/sources") return respond([]);
+      if (path === "/data/incremental/status")
+        return respond(incrementalFixture);
+      if (path.startsWith("/data/imports?")) return respond(importPage());
+      if (path === "/data/incremental/sync") {
+        posted = JSON.parse(String(init?.body));
+        return respond(
+          {
+            status: "pending",
+            run_id: 8,
+            job_id: 9,
+            missing_dates: incrementalFixture.missing_dates,
+          },
+          202,
+        );
+      }
+      return respond({ detail: "Unexpected synthetic request" }, 404);
+    });
+    mount("sources");
+    expect(await screen.findByText("2025-12-31")).toBeInTheDocument();
+    expect(screen.getByText("8 天")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "同步缺失日期" }));
+    await waitFor(() => expect(posted).toEqual({ through_date: "2026-01-08" }));
+    expect(await screen.findByText(/增量任务 #9 已受理/)).toBeInTheDocument();
+  });
+
   it("updates an open detail from refreshed query data and preserves its latest version when omitted", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const path = String(input);
       if (path.endsWith("/data/sources")) return respond([]);
+      if (path.endsWith("/data/incremental/status"))
+        return respond({
+          source_id: 1,
+          source_code: "synthetic",
+          source_name: "Synthetic source",
+          initialized: false,
+          expected_points: 0,
+          latest_observation_date: null,
+          target_through: "2026-01-01",
+          watermark: null,
+          missing_dates: [],
+          missing_count: 0,
+          status: "uninitialized",
+        });
       if (path.includes("/data/imports?")) return respond(importPage());
       return respond({ detail: "Unexpected synthetic request" }, 404);
     });
@@ -233,7 +330,21 @@ describe("Import detail refresh boundaries (synthetic HTTP fixtures)", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
       String(input).endsWith("/data/sources")
         ? respond([])
-        : respond(importPage()),
+        : String(input).endsWith("/data/incremental/status")
+          ? respond({
+              source_id: 1,
+              source_code: "synthetic",
+              source_name: "Synthetic source",
+              initialized: false,
+              expected_points: 0,
+              latest_observation_date: null,
+              target_through: "2026-01-01",
+              watermark: null,
+              missing_dates: [],
+              missing_count: 0,
+              status: "uninitialized",
+            })
+          : respond(importPage()),
     );
     const client = mount("sources");
     fireEvent.click(await screen.findByRole("button", { name: "溯源" }));

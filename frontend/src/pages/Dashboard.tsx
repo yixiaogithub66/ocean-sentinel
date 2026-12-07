@@ -12,7 +12,7 @@ import {
   Waves,
 } from "../icons";
 import { api, queryString } from "../api";
-import type { Area, Dashboard } from "../types";
+import type { Area, Dashboard, SpatialFilter } from "../types";
 import {
   Empty,
   PageHeading,
@@ -24,19 +24,30 @@ import {
   signed,
 } from "../components";
 import { CellMap, TrendChart } from "../charts";
+import SpatialFilterForm from "../SpatialFilter";
 export default function DashboardPage() {
   const [area, setArea] = useState("");
+  const [spatialFilter, setSpatialFilter] = useState<SpatialFilter | null>(
+    null,
+  );
   const navigate = useNavigate();
   const areas = useQuery({
     queryKey: ["areas"],
     queryFn: () => api<Area[]>("/areas"),
   });
   const query = useQuery({
-    queryKey: ["dashboard", area],
+    queryKey: ["dashboard", area, spatialFilter],
     queryFn: () =>
-      api<Dashboard>(`/dashboard${queryString({ area_id: area })}`),
+      api<Dashboard>(
+        `/dashboard${queryString({
+          area_id: area,
+          center_lat: spatialFilter?.center_lat,
+          center_lon: spatialFilter?.center_lon,
+          radius_km: spatialFilter?.radius_km,
+        })}`,
+      ),
   });
-  const data = query.data;
+  const data = query.isError ? undefined : query.data;
   const age = data?.latest_date
     ? Math.max(
         0,
@@ -72,6 +83,16 @@ export default function DashboardPage() {
           </>
         }
       />
+      <Panel
+        title="空间半径筛选"
+        subtitle="三项参数同时提交，由后端按球面距离筛选 NOAA 分析网格。"
+      >
+        <SpatialFilterForm
+          value={spatialFilter}
+          onApply={setSpatialFilter}
+          onClear={() => setSpatialFilter(null)}
+        />
+      </Panel>
       <div
         className={`dataset-strip ${age != null && age > 7 ? "dataset-stale" : ""}`}
       >

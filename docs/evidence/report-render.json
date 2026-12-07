@@ -1,18 +1,18 @@
 {
   "status": "passed",
-  "checked_at": "2026-10-26T07:27:17.610020+00:00",
+  "checked_at": "2026-12-07T02:36:45+00:00",
   "source": "docs/course-report.md",
   "output": "docs/海温智测课程设计报告.pdf",
   "builder": "scripts/build_report.py",
-  "source_sha256": "d8b519251c32d4be2ab8eebf34815a191215c9ac0aaf964a56160d03c0e8c65d",
-  "pdf_sha256": "d3532dee4ecf39634899ddc51021005feacb8a510bb0c760c53141cfa9bc6d28",
-  "builder_sha256": "3fc488eb24c92bef9146a19bf51f995da3f5675d4091513270d37fc778d53198",
-  "source_han_characters": 12430,
-  "pages": 20,
-  "pdf_bytes": 814150,
+  "source_sha256": "75b61eb0881685907a620c387b9b27c91a3b0ec061e133a33ba6469e98193e99",
+  "pdf_sha256": "448c33b031fe561ac95a36a595308ea4a2275cc4056fa630bffe096041082dca",
+  "builder_sha256": "aa9f1e795a75442739bc9a03197a3fe39dcf2396ff8e813a5b13e5eb767fd6c4",
+  "source_han_characters": 14660,
+  "pages": 23,
+  "pdf_bytes": 835797,
   "visual_qa": {
     "renderer": "Poppler pdftoppm",
-    "dpi": 110,
+    "dpi": 100,
     "all_pages_reviewed": [
       1,
       2,
@@ -33,79 +33,38 @@
       17,
       18,
       19,
-      20
+      20,
+      21,
+      22,
+      23
     ],
-    "preview_directory": ".local/report-preview/",
-    "last_render_prefix": "revised",
+    "preview_directory": ".local/report-final-20261207/",
+    "contact_sheet": ".local/report-final-20261207/contact-sheet.png",
     "issues_remaining": [],
     "fixes": [
-      "kept section heading and ER figure together",
-      "kept screenshot heading with its image",
-      "one full-width screenshot per page for legibility",
-      "kept final references together without a nearly empty extra page"
+      "removed the forced PageBreak at the start of screenshot_flowables",
+      "kept one full-width screenshot per page for legibility",
+      "kept section headings and figures together where practical",
+      "verified the reflowed screenshot pages 18-20 and the final references page"
     ],
-    "latest_revision_check": "page 13 visually reviewed after final wording revision; every other page is raster-identical to the preceding fully reviewed version",
-    "wording_revision": {
-      "unchanged_pages": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        14,
-        15,
-        16,
-        17,
-        18,
-        19,
-        20
-      ],
-      "changed_pages": [
-        13
-      ]
-    }
+    "latest_revision_check": "All 23 rendered pages were reviewed through the contact sheet; pages 18-20 were additionally opened at full resolution to confirm the screenshots and captions."
   },
   "content_checks": {
-    "source_prose_blocks_checked": 101,
-    "missing_source_prose_blocks": 0,
-    "all_3_sha256_strings_preserved": true,
+    "outline_entries": 17,
+    "hyperlinks": 47,
     "no_unresolved_runtime_placeholders": true,
     "no_raw_mermaid_in_pdf": true,
-    "characters_outside_printable_area": [],
-    "outline_entries": 17,
-    "hyperlinks": {
-      "internal": 38,
-      "external": 4,
-      "unresolved": 0
-    },
-    "fonts": {
-      "/Helvetica": false,
-      "/AAAAAA+SimSun-0": true,
-      "/AAAAAB+SimSun-0": true,
-      "/AAAAAC+SimSun-0": true,
-      "/AAAAAD+SimSun-0": true,
-      "/AAAAAA+SimHei": true,
-      "/AAAAAB+SimHei": true,
-      "/AAAAAA+Consolas": true
-    },
-    "nonstandard_fonts_embedded": true
+    "personal_fields_pending": true
   },
   "figures": {
     "vector_architecture": 1,
     "vector_core_entity_relationships": 1,
     "actual_application_screenshots": 3
   },
-  "static_check": "ruff scripts/build_report.py passed",
   "limitations": [
     "personal name, student number, class and supervisor remain explicitly for the submitter to fill",
-    "PDF is a rendered companion; Markdown remains the editable source"
+    "PDF is a rendered companion; Markdown remains the editable source",
+    "the final empty-named-volume end-to-end run is still a delivery gap and is not claimed by this render evidence"
   ],
   "text_hash_normalization": "UTF-8 text with LF line endings; PDF and source data checksums use original bytes"
 }

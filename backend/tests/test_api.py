@@ -2,9 +2,17 @@
 from datetime import date
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
-from app.models import Alert, AuditLog, DataSource, MonitoringPoint, Observation, SeaArea
+from app.models import (
+    Alert,
+    AuditLog,
+    DataSource,
+    IngestionWatermark,
+    MonitoringPoint,
+    Observation,
+    SeaArea,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -61,6 +69,19 @@ def test_dashboard_filter_series_and_csv(client, auth_headers, synthetic_data):
     assert client.get("/api/v1/observations?start_date=2002-01-01&end_date=2001-01-01", headers=headers).status_code == 422
 
 
+def test_csv_export_neutralizes_whitespace_prefixed_formula(
+    client, auth_headers, db_session, synthetic_data
+):
+    synthetic_data.name = "  =2+2"
+    db_session.commit()
+    exported = client.get(
+        f"/api/v1/observations/export?point_id={synthetic_data.id}",
+        headers=auth_headers["viewer"],
+    )
+    assert exported.status_code == 200
+    assert "'  =2+2" in exported.text
+
+
 def test_empty_dashboard_is_honest(client, auth_headers):
     data = client.get("/api/v1/dashboard", headers=auth_headers["viewer"]).json()
     assert data["latest_date"] is None and data["mean_sst"] is None
@@ -111,50 +132,161 @@ def test_import_and_forecast_invalid_requests(client, auth_headers, synthetic_da
     assert client.post("/api/v1/data/import", headers=auth_headers["viewer"], json={"start_date": "2001-01-01", "end_date": "2001-01-02"}).status_code == 403
     assert client.post("/api/v1/data/import", headers=auth_headers["admin"], json={"start_date": "2002-01-01", "end_date": "2001-01-01"}).status_code == 422
     assert client.post("/api/v1/forecasts/run", headers=auth_headers["analyst"], json={"point_id": synthetic_data.id, "horizon": 4}).status_code == 422
-    assert client.post("/api/v1/forecasts/run", headers=auth_headers["analyst"], json={"point_id": synthetic_data.id, "horizon": 3}).status_code == 422
+    accepted = client.post("/api/v1/forecasts/run", headers=auth_headers["analyst"], json={"point_id": synthetic_data.id, "horizon": 3})
+    assert accepted.status_code == 202
+    assert accepted.json()["status"] == "pending"
 
 
-def test_import_run_is_persisted_before_background_dispatch(client, auth_headers, db_session, monkeypatch):
-    from app.api import data
-    from app.models import ImportRun
+def test_import_submission_creates_persisted_worker_job(client, auth_headers, db_session):
+    from app.models import ImportRun, WorkerJob
 
-    scheduled = []
-    monkeypatch.setattr(data, "execute_import", lambda run_id, body: scheduled.append(run_id))
     request = {"start_date": "2001-01-01", "end_date": "2001-01-02", "stride": 8}
     response = client.post("/api/v1/data/import", headers=auth_headers["admin"], json=request)
     assert response.status_code == 202
-    run_id = response.json()["id"]
-    assert scheduled == [run_id]
-    assert db_session.get(ImportRun, run_id).status == "pending"
-    assert client.post("/api/v1/data/import", headers=auth_headers["admin"], json=request).status_code == 409
+    body = response.json()
+    job = db_session.get(WorkerJob, body["job_id"])
+    run = db_session.get(ImportRun, body["id"])
+    assert job is not None and job.status == "queued"
+    assert run is not None and run.status == "pending" and run.job_id == job.id
+    status_response = client.get(f"/api/v1/data/jobs/{job.id}", headers=auth_headers["viewer"])
+    assert status_response.status_code == 200
+    assert status_response.json()["status"] == "queued"
+    imports = client.get("/api/v1/data/imports", headers=auth_headers["viewer"]).json()
+    row = next(item for item in imports["items"] if item["id"] == run.id)
+    assert row["job_id"] == job.id and row["job_status"] == "queued"
+    assert row["data_maturity"] == "final"
+    repeated = client.post("/api/v1/data/import", headers=auth_headers["admin"], json=request)
+    assert repeated.status_code == 202
+    assert repeated.json()["id"] == run.id and repeated.json()["job_id"] == job.id
 
 
-def test_startup_marks_interrupted_imports_and_forecasts_failed(db_session, synthetic_data):
-    from app.api.data import recover_interrupted_jobs
-    from app.models import ForecastRun, ImportRun
+def test_forecast_submission_creates_pending_worker_job(client, auth_headers, db_session, synthetic_data):
+    from app.models import ForecastRun, WorkerJob
 
-    run = ImportRun(start_date=date(2001, 1, 1), end_date=date(2001, 1, 2), status="running")
-    forecast = ForecastRun(point_id=synthetic_data.id, status="running")
-    db_session.add_all([run, forecast])
+    response = client.post(
+        "/api/v1/forecasts/run",
+        headers=auth_headers["analyst"],
+        json={"point_id": synthetic_data.id, "horizon": 1},
+    )
+    assert response.status_code == 202
+    body = response.json()
+    assert body["status"] == "pending"
+    job = db_session.get(WorkerJob, body["job_id"])
+    run = db_session.get(ForecastRun, body["run_id"])
+    assert job is not None and job.status == "queued"
+    assert run is not None and run.status == "pending" and run.job_id == job.id
+    runs = client.get(
+        f"/api/v1/forecasts?point_id={synthetic_data.id}",
+        headers=auth_headers["viewer"],
+    ).json()["runs"]
+    row = next(item for item in runs if item["id"] == run.id)
+    assert row["job_id"] == job.id and row["job_status"] == "queued"
+
+
+def test_incremental_status_and_sync_api_boundaries(client, auth_headers, db_session, synthetic_data):
+    db_session.execute(delete(IngestionWatermark))
     db_session.commit()
-    assert recover_interrupted_jobs(db_session) == {"imports": 1, "forecasts": 1}
-    db_session.refresh(run)
-    assert run.status == "failed" and run.finished_at is not None
-    assert "幂等" in run.error_message
-    db_session.refresh(forecast)
-    assert forecast.status == "failed" and forecast.finished_at is not None
+    uninitialized = client.get(
+        "/api/v1/data/incremental/status?through_date=2001-01-03",
+        headers=auth_headers["viewer"],
+    )
+    assert uninitialized.status_code == 200
+    assert uninitialized.json()["status"] == "uninitialized"
+    assert uninitialized.json()["missing_dates"] == []
+
+    from app.services.incremental import ensure_watermark
+
+    source_id = db_session.scalar(
+        select(DataSource.id).where(DataSource.code == "noaa-oisst-v2.1-final")
+    )
+    row = ensure_watermark(db_session, source_id)
+    row.latest_complete_date = date(2001, 1, 2)
+    db_session.commit()
+    status_response = client.get(
+        "/api/v1/data/incremental/status?through_date=2001-01-03",
+        headers=auth_headers["viewer"],
+    )
+    assert status_response.status_code == 200
+    assert status_response.json()["missing_dates"] == ["2001-01-03"]
+    assert client.post(
+        "/api/v1/data/incremental/sync",
+        headers=auth_headers["viewer"],
+        json={"through_date": "2001-01-03"},
+    ).status_code == 403
+    response = client.post(
+        "/api/v1/data/incremental/sync",
+        headers=auth_headers["admin"],
+        json={"through_date": "2001-01-03"},
+    )
+    assert response.status_code == 202
+    body = response.json()
+    assert body["status"] == "pending"
+    assert body["missing_dates"] == ["2001-01-03"]
+    assert body["job_id"]
+    assert body["run_id"]
+    custom_scope = client.post(
+        "/api/v1/data/incremental/sync",
+        headers=auth_headers["admin"],
+        json={
+            "through_date": "2001-01-04",
+            "bounds": {
+                "west": 120.0,
+                "east": 125.0,
+                "south": 25.0,
+                "north": 30.0,
+            },
+        },
+    )
+    assert custom_scope.status_code == 422
+    assert "固定使用" in custom_scope.json()["detail"]
 
 
-def test_lifespan_rejects_second_api_worker(db_engine, monkeypatch):
+def test_watermarks_endpoint_and_refetch_rbac(client, auth_headers, db_session, synthetic_data):
+    from app.services.incremental import ensure_watermark
+
+    source_id = db_session.scalar(
+        select(DataSource.id).where(DataSource.code == "noaa-oisst-v2.1-final")
+    )
+    row = ensure_watermark(db_session, source_id)
+    row.latest_complete_date = date(2001, 1, 2)
+    db_session.commit()
+    watermarks = client.get(
+        "/api/v1/data/watermarks", headers=auth_headers["viewer"]
+    )
+    assert watermarks.status_code == 200
+    assert any(item["source_id"] == source_id for item in watermarks.json())
+    assert client.post(
+        "/api/v1/data/incremental/refetch",
+        headers=auth_headers["viewer"],
+        json={"target_date": "2001-01-02"},
+    ).status_code == 403
+    response = client.post(
+        "/api/v1/data/incremental/refetch",
+        headers=auth_headers["admin"],
+        json={"target_date": "2001-01-02"},
+    )
+    assert response.status_code == 202
+    assert response.json()["target_date"] == "2001-01-02"
+    assert response.json()["job_id"]
+    assert client.post(
+        "/api/v1/data/incremental/refetch",
+        headers=auth_headers["admin"],
+        json={"target_date": "2099-01-01"},
+    ).status_code == 422
+
+
+def test_multiple_api_instances_run_without_singleton_lock(db_engine, monkeypatch):
     from fastapi.testclient import TestClient
     from sqlalchemy.orm import sessionmaker
 
     import app.main as app_main
 
-    monkeypatch.setattr(app_main, "engine", db_engine)
     monkeypatch.setattr(app_main, "SessionLocal", sessionmaker(bind=db_engine))
     with TestClient(app_main.app) as first:
-        assert first.get("/api/v1/health").json()["service"] == "ocean-sentinel"
-        with pytest.raises(RuntimeError, match="单实例单worker"):
-            with TestClient(app_main.app):
-                pass
+        first_health = first.get("/api/v1/health").json()
+        assert first_health["service"] == "ocean-sentinel"
+        assert first_health["worker_jobs"] is True
+        with TestClient(app_main.app) as second:
+            second_health = second.get("/api/v1/health").json()
+            assert second_health["service"] == "ocean-sentinel"
+            assert second_health["worker_jobs"] is True

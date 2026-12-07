@@ -1,0 +1,220 @@
+{
+  "recorded_at": "2026-12-06T11:20:21Z",
+  "snapshot_captured_at": "2026-12-06T11:38:12Z",
+  "scope": "Phase 3 incremental watermark, 2026 sample, repeat idempotency and single-day refetch",
+  "environment": {
+    "runtime": "Docker Compose",
+    "docker_engine": "29.8.0",
+    "postgres": "17.12",
+    "source": "NOAA OISST v2.1 final gridded analysis",
+    "data_maturity": "final",
+    "host_allowlist": [
+      "coastwatch.pfeg.noaa.gov",
+      "psl.noaa.gov"
+    ]
+  },
+  "initial_watermark": {
+    "latest_complete_date": "2025-12-31",
+    "expected_active_analysis_cells": 173,
+    "status_before_sync": "update_available",
+    "target_through": "2026-12-05",
+    "missing_count": 339,
+    "missing_first": "2026-01-01",
+    "missing_last": "2026-12-05"
+  },
+  "seven_day_sync": {
+    "run_id": 4,
+    "job_id": 7,
+    "status": "completed",
+    "attempt_count": 1,
+    "dates": [
+      "2026-01-01",
+      "2026-01-02",
+      "2026-01-03",
+      "2026-01-04",
+      "2026-01-05",
+      "2026-01-06",
+      "2026-01-07"
+    ],
+    "started_at": "2026-12-06T11:19:44.747193Z",
+    "finished_at": "2026-12-06T11:19:55.001024Z",
+    "duration_seconds": 10.253831,
+    "records_imported": 1211,
+    "records_skipped": 679,
+    "points_per_day": {
+      "2026-01-01": 173,
+      "2026-01-02": 173,
+      "2026-01-03": 173,
+      "2026-01-04": 173,
+      "2026-01-05": 173,
+      "2026-01-06": 173,
+      "2026-01-07": 173
+    },
+    "watermark_after": "2026-01-07",
+    "revision_count": 0,
+    "last_error": null,
+    "job_payload": {
+      "dates": [
+        "2026-01-01",
+        "2026-01-02",
+        "2026-01-03",
+        "2026-01-04",
+        "2026-01-05",
+        "2026-01-06",
+        "2026-01-07"
+      ],
+      "bounds": {
+        "west": 105,
+        "east": 135,
+        "south": 5,
+        "north": 40
+      },
+      "stride": 8,
+      "data_maturity": "final"
+    },
+    "job_type": "incremental_sync",
+    "job_attempt_limit": 3,
+    "daily_sources": [
+      {
+        "date": "2026-01-01",
+        "sha256": "91606a9c54ea869053258383a78f728c128324284048fe05e51b5cd0f90aac0a",
+        "url": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.csv?sst%5B(2026-01-01T12:00:00Z):1:(2026-01-01T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D,anom%5B(2026-01-01T12:00:00Z):1:(2026-01-01T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D"
+      },
+      {
+        "date": "2026-01-02",
+        "sha256": "07f29da6c45e63cf5db4fe298b9de76ce4887571e591851357cae5cc2a8d47a2",
+        "url": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.csv?sst%5B(2026-01-02T12:00:00Z):1:(2026-01-02T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D,anom%5B(2026-01-02T12:00:00Z):1:(2026-01-02T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D"
+      },
+      {
+        "date": "2026-01-03",
+        "sha256": "f4e24b8b6b36e65076b5befff202cd296c886270b5ef07815d184330606b8799",
+        "url": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.csv?sst%5B(2026-01-03T12:00:00Z):1:(2026-01-03T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D,anom%5B(2026-01-03T12:00:00Z):1:(2026-01-03T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D"
+      },
+      {
+        "date": "2026-01-04",
+        "sha256": "171747ea013830e071e28f59fe63e431267bf69b0bf16486d94ffacee6cc5436",
+        "url": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.csv?sst%5B(2026-01-04T12:00:00Z):1:(2026-01-04T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D,anom%5B(2026-01-04T12:00:00Z):1:(2026-01-04T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D"
+      },
+      {
+        "date": "2026-01-05",
+        "sha256": "f8a4cff0b1d895d7af95c5091736e2a1b1c050273f8ef976071496fa810dc296",
+        "url": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.csv?sst%5B(2026-01-05T12:00:00Z):1:(2026-01-05T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D,anom%5B(2026-01-05T12:00:00Z):1:(2026-01-05T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D"
+      },
+      {
+        "date": "2026-01-06",
+        "sha256": "412d4e806674b5c6da80d00daf1c1f7848e192fc3c0163dcad14e946215d065e",
+        "url": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.csv?sst%5B(2026-01-06T12:00:00Z):1:(2026-01-06T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D,anom%5B(2026-01-06T12:00:00Z):1:(2026-01-06T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D"
+      },
+      {
+        "date": "2026-01-07",
+        "sha256": "a9d255231baf02f83f4c8ecb9f3a7d4449f244c48aa5fab9835c7d11bb7c0174",
+        "url": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.csv?sst%5B(2026-01-07T12:00:00Z):1:(2026-01-07T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D,anom%5B(2026-01-07T12:00:00Z):1:(2026-01-07T12:00:00Z)%5D%5B(0.0):1:(0.0)%5D%5B(5.125):8:(39.875)%5D%5B(105.125):8:(134.875)%5D"
+      }
+    ]
+  },
+  "database_after_sync": {
+    "observations": 190819,
+    "distinct_days": 1103,
+    "points": 173,
+    "sst_sum": 5044025.3987
+  },
+  "post_sync_default_status": {
+    "watermark": "2026-01-07",
+    "missing_count": 332,
+    "missing_first": "2026-01-08",
+    "missing_last": "2026-12-05",
+    "expected_points": 173,
+    "status": "update_available"
+  },
+  "repeat_and_refetch": {
+    "repeat_sync_http": 200,
+    "repeat_sync_status": "up_to_date",
+    "repeat_sync_missing_dates": [],
+    "refetch_job_id": 8,
+    "refetch_run_id": 5,
+    "refetch_target_date": "2026-01-07",
+    "refetch_status": "completed",
+    "refetch_attempt_count": 1,
+    "refetch_seconds": 0.198711,
+    "refetch_records_imported": 0,
+    "refetch_records_skipped": 270,
+    "watermark_after_refetch": "2026-01-07",
+    "revision_count_after_refetch": 0
+  },
+  "tests": {
+    "pytest_passed": 145,
+    "frontend_vitest_passed": 28,
+    "incremental_contract_fixtures": [
+      "complete-day before watermark advance",
+      "network failure leaves watermark unchanged",
+      "final SHA revision updates and writes before/after audit",
+      "ERDDAP endpoint padding reaches official mirror fallback",
+      "multiday prior batch supplies per-day revision SHA",
+      "mid-batch failure preserves completed day counts and provenance",
+      "refetching a newer day cannot skip intermediate missing dates",
+      "complete manual import initializes a NULL watermark",
+      "manual reimport does not claim an unapplied source SHA",
+      "preliminary to final metadata upgrade is audited with unchanged values",
+      "expired lease cannot finish or fail a job",
+      "reclaimed job preserves an already completed business run",
+      "import and incremental ingestion jobs cannot be active together",
+      "partial grid is rejected before observation writes",
+      "identical SHA refetch is a no-op"
+    ],
+    "climatology_fixture_rows": 63318
+  },
+  "migration_round_trip": {
+    "database": "ocean_sentinel_test",
+    "path": [
+      "c0a1b2c3d4e5",
+      "a8d4c2e6f1b3",
+      "c0a1b2c3d4e5"
+    ],
+    "result": "passed_after_constraint_name_fix",
+    "alembic_check": "no_new_upgrade_operations",
+    "downgrade_with_incremental_history": "passed; incremental job removed, linked import_run retained with job_id=NULL",
+    "production_downgraded": false
+  },
+  "native_windows_smoke": {
+    "start_seconds": 14.129,
+    "api_workers": 2,
+    "independent_worker": 1,
+    "health": {
+      "service": "ocean-sentinel",
+      "status": "ok",
+      "database": "connected",
+      "worker_jobs": true
+    },
+    "incremental_status": {
+      "latest_complete_date": "2025-12-31",
+      "target_through": "2026-12-05",
+      "missing_count": 339,
+      "status": "update_available"
+    },
+    "ports_stopped_after_shutdown": [
+      8000,
+      5173
+    ],
+    "docker_restored": {
+      "backend": "healthy",
+      "database": "healthy",
+      "web": "healthy",
+      "worker": "healthy"
+    }
+  },
+  "capture_limits": {
+    "git_commit": "not_captured; working tree was intentionally left uncommitted",
+    "raw_http_responses": "not_captured; API submission responses were not saved verbatim",
+    "execution_commands": "not_captured in structured form; endpoint and database state were re-read for this snapshot",
+    "source_details": "daily URLs and SHA-256 values below were copied from import_runs.provenance"
+  },
+  "not_verified": [
+    "The initial scan found 339 missing 2026 dates; seven were downloaded and 332 were not downloaded in this run.",
+    "No preliminary NOAA product endpoint is claimed; data_maturity is final for the configured public OISST dataset.",
+    "A real 63,318-row climatology file was not downloaded; the import validator was exercised with synthetic full-shape CSV data.",
+    "No real final-value revision was observed in this sample; the revision path was exercised with synthetic PostgreSQL fixtures.",
+    "A clean-database full baseline import was not re-run; NULL-watermark initialization is covered by a synthetic one-day complete import fixture.",
+    "Multi-process job-creation contention was not stress-tested; the advisory-lock and conflict paths are covered functionally.",
+    "Playwright is not installed or executed; no browser seven-page regression is claimed in this phase-three closure."
+  ]
+}

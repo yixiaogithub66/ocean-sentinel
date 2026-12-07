@@ -1,0 +1,196 @@
+{
+  "recorded_at": "2026-12-06T10:58:27Z",
+  "scope": "Phase 2 Docker end-to-end and post-contraction regression",
+  "environment": {
+    "docker_engine": "29.8.0",
+    "docker_compose": "5.5.1",
+    "postgres": "17.12",
+    "host_os": "Windows with Docker Desktop Linux containers",
+    "browser": null
+  },
+  "fresh_start": {
+    "command": "docker compose -p ocean-sentinel-fresh up -d --remove-orphans",
+    "empty_named_volumes": true,
+    "all_four_services_healthy": true,
+    "elapsed_seconds_to_all_healthy": 25.373,
+    "image_build_included": false,
+    "services": {
+      "database": "healthy",
+      "backend": "healthy",
+      "worker": "healthy",
+      "web": "healthy"
+    },
+    "admin_login": {
+      "username": "admin",
+      "role": "admin"
+    },
+    "migration_head": "a8d4c2e6f1b3"
+  },
+  "import": {
+    "full_window": {
+      "job_id": 2,
+      "run_id": 2,
+      "status": "completed",
+      "attempt_count": 1,
+      "max_attempts": 3,
+      "start_date": "2023-01-01",
+      "end_date": "2025-12-31",
+      "created_at": "2026-12-06T10:41:09.962481Z",
+      "finished_at": "2026-12-06T10:43:15.724278Z",
+      "observations": 189608,
+      "points": 173,
+      "distinct_days": 1096,
+      "sst_sum": 5014662.7687
+    },
+    "post_contraction_duplicate_check": {
+      "job_id": 5,
+      "run_id": 3,
+      "status": "completed",
+      "attempt_count": 1,
+      "records_imported": 0,
+      "records_skipped": 270,
+      "poll_seconds": 2.02,
+      "observations_unchanged": 189608
+    }
+  },
+  "forecast": {
+    "job_id": 3,
+    "run_id": 1,
+    "status": "completed",
+    "attempt_count": 1,
+    "created_at": "2026-12-06T10:43:35.234326Z",
+    "finished_at": "2026-12-06T10:43:51.922042Z",
+    "point_id": 140,
+    "point_name": "网格 29.125°N 123.125°E",
+    "horizon": 3,
+    "selected_mae": 0.308043,
+    "baseline_mae": 0.35125,
+    "forecast_rows": 3,
+    "per_horizon_test_mae": {
+      "1": 0.144945,
+      "2": 0.349032,
+      "3": 0.430153
+    },
+    "per_horizon_persistence_mae": {
+      "1": 0.175313,
+      "2": 0.385625,
+      "3": 0.492813
+    },
+    "post_contraction_rerun": {
+      "job_id": 6,
+      "run_id": 3,
+      "status": "completed",
+      "attempt_count": 1,
+      "poll_seconds": 14.12,
+      "selected_mae": 0.308043,
+      "baseline_mae": 0.35125,
+      "forecast_rows": 3
+    }
+  },
+  "api_restart_during_forecast": {
+    "job_id": 4,
+    "run_id": 2,
+    "restart_command": "docker compose restart backend",
+    "restart_exit_code": 0,
+    "restart_seconds": 0.88,
+    "api_health_recovery_seconds": 8.13,
+    "final_job_status": "completed",
+    "final_attempt_count": 1,
+    "forecast_rows": 3,
+    "selected_mae": 0.308043
+  },
+  "security_probes": {
+    "api_guard": {
+      "safe_view": {
+        "http_status": 200,
+        "row_count": 1,
+        "provider": "manual"
+      },
+      "users_table": {
+        "http_status": 400,
+        "detail": "数据源不在允许列表中：users"
+      },
+      "worker_jobs_table": {
+        "http_status": 400,
+        "detail": "数据源不在允许列表中：worker_jobs"
+      },
+      "write_sql": {
+        "http_status": 400,
+        "detail": "仅允许 SELECT 或只读集合查询"
+      },
+      "pg_read_file": {
+        "http_status": 400,
+        "detail": "函数未获授权：PG_READ_FILE"
+      },
+      "pg_sleep": {
+        "http_status": 400,
+        "detail": "函数未获授权：PG_SLEEP"
+      }
+    },
+    "readonly_database_role": {
+      "safe_view_count": {
+        "sqlstate": "OK",
+        "rows": 173
+      },
+      "users_table": {
+        "sqlstate": "42501",
+        "elapsed_ms": 241.5
+      },
+      "worker_jobs_table": {
+        "sqlstate": "42501",
+        "elapsed_ms": 242.0
+      },
+      "delete_statement": {
+        "sqlstate": "25006",
+        "elapsed_ms": 247.5
+      },
+      "statement_timeout": {
+        "sqlstate": "57014",
+        "elapsed_ms": 5264.2
+      }
+    }
+  },
+  "backup_restore": {
+    "format": "pg_dump custom",
+    "dump_size_bytes": 2080658,
+    "dump_sha256": "26df58ee669c174a57e3b9c69af3f89a87a7e0a189dd87ce8a93562a761e3130",
+    "source_observations": "189608|1096|5014662.7687",
+    "restored_observations": "189608|1096|5014662.7687",
+    "source_worker_jobs": 3,
+    "restored_worker_jobs": 3,
+    "source_migration": "a8d4c2e6f1b3",
+    "restored_migration": "a8d4c2e6f1b3",
+    "temporary_database_removed": true,
+    "note": "The restored row-independent worker-job count was 3 at the time of the first backup probe; later forecast/import jobs were not part of that snapshot."
+  },
+  "windows_native_after_contraction": {
+    "start_script_exit_code": 0,
+    "start_seconds": 13.88,
+    "api_workers_started": 2,
+    "independent_worker_alive": true,
+    "worker_health_marker_exists": true,
+    "legacy_advisory_locks": {
+      "83627112": 0,
+      "83627113": 0
+    },
+    "stop_exit_code": 0,
+    "listeners_after_stop": {
+      "8000": false,
+      "5173": false
+    }
+  },
+  "quality_gates": {
+    "pytest_passed": 114,
+    "vitest_passed": 27,
+    "ruff": "passed",
+    "alembic_check": "no new upgrade operations detected",
+    "typescript": "passed",
+    "vite_build": "passed",
+    "compose_config": "passed"
+  },
+  "not_verified": [
+    "Playwright browser automation was not installed or executed in this run.",
+    "No DeepSeek model call was required for these manual-SQL security probes.",
+    "No physical ocean observation is implied; imported values are NOAA gridded analysis cells."
+  ]
+}

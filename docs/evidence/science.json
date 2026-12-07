@@ -770,5 +770,12 @@
     "app/services/forecasting.py": "c8904d15db2a107db869835b65d90025c40c75da80acf61d4e1bd03a2ae42238",
     "app/services/alerts.py": "fd6d4230cb07d17bf599611ed4ee195f97c17d5a3e5c332573450daefd70e81e"
   },
+  "current_implementation_sha256": {
+    "app/services/ocean_data.py": "4e73421e48af108757a6846814ee88f7535a6e49ad723c2f01ff3e81edfc8193",
+    "app/services/forecasting.py": "23d9aab1c7d021a78262329f31ddb3dd287b5f034ccbc5786edb5dbaa904bafb",
+    "app/services/alerts.py": "fd6d4230cb07d17bf599611ed4ee195f97c17d5a3e5c332573450daefd70e81e"
+  },
+  "current_implementation_hashes_recorded_at": "2026-12-07",
+  "current_implementation_note": "The historical implementation_sha256 values identify the v1.0 code that produced the recorded import and forecast metrics. The current_implementation_sha256 values track the post-phase-2–6 files. The demonstrator forecast metrics were independently rechecked under the current code in docs/evidence/forecast-grid-eval.json; this is not a claim that every historical download was rerun.",
   "implementation_hash_normalization": "UTF-8 text with LF line endings; raw NOAA file checksums remain byte-exact"
 }

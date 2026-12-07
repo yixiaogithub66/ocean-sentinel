@@ -113,7 +113,7 @@ def _deepseek_json(messages: list[dict[str, str]], *, max_tokens: int = 1800) ->
 
 def plan_query(question: str, schema: list[dict[str, Any]], latest_date: str | None) -> str:
     system = """你是海温智测的 PostgreSQL 分析查询规划器。只输出 JSON {"sql":"...","refusal":null}。
-只可查询给定的五个只读视图，不可访问用户、凭据、系统目录、外部服务或执行写入。
+只可查询给定的只读科学视图，不可访问用户、凭据、系统目录、外部服务或执行写入。
 问题若无法由schema回答、要求修改数据或请求危险操作，返回sql为空、refusal为简短中文原因。
 NOAA OISST记录是每日0.25度网格分析，不是物理站点实测；温度/距平单位摄氏度。
 最近N天应基于数据中最大的observed_on而非系统今天。若用户明确给出日期则尊重它。

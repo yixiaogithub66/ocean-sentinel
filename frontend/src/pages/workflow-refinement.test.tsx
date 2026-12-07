@@ -185,6 +185,36 @@ function observationRequests() {
 }
 
 describe("Observation filter and export scope", () => {
+  it("disables CSV export when the current filter exceeds the API row limit", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const path = String(input);
+      if (path.endsWith("/areas"))
+        return respond([
+          {
+            id: 2,
+            name: "合成测试海域",
+            code: "synthetic",
+            description: "测试元数据",
+          },
+        ]);
+      if (path.includes("/observations?"))
+        return respond({ items: [], total: 100001, page: 1, page_size: 25 });
+      if (path.includes("/points?"))
+        return respond({ items: [], total: 0, page: 1, page_size: 25 });
+      throw new Error(`Unexpected synthetic fixture request: ${path}`);
+    });
+    mount("observations", "/observations?point_id=7");
+    await screen.findByText("合成测试海域");
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "导出 CSV" })).toBeDisabled(),
+    );
+    expect(
+      screen.getByText(
+        "当前筛选超过 100,000 行导出上限，请缩小日期或空间范围后再导出。",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows observation export only beside observation records and preserves visible filter scope", async () => {
     observationRequests();
     mount("observations", "/observations?point_id=7");
@@ -238,7 +268,9 @@ describe("Observation filter and export scope", () => {
     fireEvent.click(screen.getByRole("button", { name: "清除开始日期筛选" }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByLabelText("开始日期")).toHaveValue("");
-    expect(screen.getByRole("button", { name: "导出 CSV" })).toBeEnabled();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "导出 CSV" })).toBeEnabled(),
+    );
     await waitFor(() =>
       expect(
         request.mock.calls.some(([input]) => {

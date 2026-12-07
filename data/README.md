@@ -34,6 +34,19 @@ PSL 以当日 00:00 标识日分析，CoastWatch 的时间轴以 12:00 标识该
 
 `data/raw/` 整体不进入 Git，包含年度 CSV、`.manifest.json`、PSL 缺日 NetCDF 与 metadata 快照。年度 manifest 的 `sha256` 对应最终送入解析器的 CSV；若该文件由两官方镜像合并，`source_artifacts` 另外给出精确 ERDDAP 响应及每个 NetCDF 原件的校验和，`mirror_retrieved_dates` 列出真实补取日期，`transformations` 描述转换。数据库 `import_runs.provenance` 同步保存可移植来源信息，不暴露计算机本地路径。精确请求缓存校验 URL 与 SHA-256；较大时间范围缓存也可在产品、边界、步长一致且校验和通过后按日期筛选，保留原 URL/校验和并在 `cache_selection` 中记录选择过程。checksum 证明本地完整性，不是 NOAA 数字签名或永久版本锁定。
 
+## 30年逐日气候态
+
+海洋热浪使用 NOC OceanDataStore 发布的 **NOAA OISSTv2.1 Daily Climatology (1991–2020)**。底层为 NOAA NCEI OISST v2.1 0.25° 网格分析，NOC 按 Hobday et al. 2016 的 ±5 天池化生成逐日均值、p10 和 p90。STAC 元数据标注 CC0 1.0；它是第三方派生气候态，不是 NOAA 直接发布的原始逐日文件。
+
+- [1991–2020 STAC Item](https://noc-msm-o.s3-ext.jc.rl.ac.uk/oceandatastore/ods-stac/oisst/oisst/oisst_v2.1_1991_2020_hobday_daily_climatology/oisst/oisst_v2.1_1991_2020_hobday_daily_climatology.json)
+- [OceanDataStore 文档](https://noc-msm.github.io/OceanDataStore/OceanDataCatalog_obs_example/)
+- Icechunk snapshot: `10PM3631NPNXBCH5SAN0`
+- 使用变量：`tos_mean -> mean_sst`、`tos_p90 -> p90_sst`；不使用 31 日平滑的 `tos_p90_ma`
+
+`scripts/build_hobday_climatology.py` 只请求当前活动分析格点所需的纬度/经度切片，生成 `point_id,day_of_year,mean_sst,p90_sst,baseline_years` CSV，并在写入前校验 173×366 行、坐标、NaN、`p90 >= mean` 和 SHA-256。生成物放在 `.local/climatology/`，不进入 Git。当前导入文件的 SHA-256 为 `1d743e6ee83285ce48efc58ba8cda00f016adb87e4d727f99707ee94896aa845`，数据库得到 `is_standard_30y=true`、63,318 条逐日统计。
+
+2023-01-01 至 2026-01-07 的真实观测窗口上，173/173 个格点完成检测，0 个降级，生成 2,546 个事件；最长事件 201 天。窗口首日可能出现事件开始、窗口末日可能出现事件仍在持续，不能据此断言事件在窗口外也存在或已结束。事件、源快照、文件校验和与 API/reader 权限见 `docs/evidence/climatology-mhw.json`。
+
 ## 字段和质量处理
 
 | 字段 | 含义与单位 | 处理 |

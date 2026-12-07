@@ -7,7 +7,7 @@ validation block; the later test block is used only to report performance.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from threadpoolctl import threadpool_limits
 
 from app.models import DataSource, Forecast, ForecastRun, MonitoringPoint, Observation
+from app.services.job_manager import LeaseLostError
 from app.services.ocean_data import SOURCE_CODE
 
 LAG_DAYS = 14
@@ -343,14 +344,32 @@ def backtest_and_predict(
     return metrics, outputs, parameters
 
 
-def run_forecast(session: Session, *, point_id: int, horizon: int = 3) -> dict[str, Any]:
+def run_forecast(
+    session: Session,
+    *,
+    point_id: int,
+    horizon: int = 3,
+    run_id: int | None = None,
+    lease_check: Callable[[], None] | None = None,
+) -> dict[str, Any]:
     if horizon not in (1, 2, 3):
         raise ValueError("预测步长仅支持 1–3 天")
     point = session.get(MonitoringPoint, point_id)
     if point is None or not point.is_active:
         raise ValueError("网格不存在或已停用")
-    run = ForecastRun(point_id=point_id, horizon=horizon, model_name="pending", status="running")
-    session.add(run)
+    if run_id is None:
+        run = ForecastRun(point_id=point_id, horizon=horizon, model_name="pending", status="running")
+        session.add(run)
+    else:
+        run = session.get(ForecastRun, run_id, with_for_update=True)
+        if run is None:
+            raise ValueError("预测运行不存在")
+        if run.point_id != point_id or run.horizon != horizon:
+            raise ValueError("预测运行与请求的网格或步长不一致")
+        if run.status not in ("pending", "running"):
+            raise ValueError("只能执行 pending 或 running 状态的预测运行")
+        run.model_name, run.status = "pending", "running"
+        run.error_message, run.finished_at = None, None
     session.commit()
     run_id = run.id
     try:
@@ -382,6 +401,8 @@ def run_forecast(session: Session, *, point_id: int, horizon: int = 3) -> dict[s
                     **{key: value for key, value in prediction.items() if key != "target_date"},
                 )
             )
+        if lease_check is not None:
+            lease_check()
         session.commit()
         return {
             "run_id": run_id,
@@ -394,6 +415,8 @@ def run_forecast(session: Session, *, point_id: int, horizon: int = 3) -> dict[s
         }
     except Exception as exc:
         session.rollback()
+        if isinstance(exc, LeaseLostError):
+            raise
         run = session.get(ForecastRun, run_id)
         if run is not None:
             run.status, run.error_message, run.finished_at = "failed", str(exc)[:2000], datetime.now(UTC)
