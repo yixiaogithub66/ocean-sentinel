@@ -1,0 +1,107 @@
+{
+  "recorded_at": "2026-12-07T08:37:00Z",
+  "scope": "Real configured-model call through the application AI SQL endpoint and the browser AI Explorer page.",
+  "environment": {
+    "app_base_url": "http://127.0.0.1:8000",
+    "browser_base_url": "http://127.0.0.1:5173",
+    "provider": "DeepSeek",
+    "model": "DeepSeek-V4.1-Flash",
+    "base_url": "https://agi.tongji.edu.cn/v1",
+    "api_key_present": true,
+    "api_key_value_recorded": false,
+    "database": "PostgreSQL 17.12; 190,819 NOAA OISST gridded analysis observations; data cutoff 2026-01-07"
+  },
+  "api_happy_path": {
+    "query_id": 20,
+    "question": "数据库当前总共有多少条海温观测记录？请给出总数和资料截止日期。",
+    "http_status": 200,
+    "wall_seconds": 3.105,
+    "provider": "DeepSeek",
+    "model": "DeepSeek-V4.1-Flash",
+    "sql": "SELECT COUNT(*)::bigint AS 观测记录总数, MAX(observed_on) AS 资料截止日期 FROM v_observations;",
+    "executed_sql": "SELECT * FROM (SELECT CAST(COUNT(*) AS BIGINT) AS 观测记录总数, MAX(observed_on) AS 资料截止日期 FROM v_observations) AS ocean_query LIMIT 501",
+    "columns": [
+      "观测记录总数",
+      "资料截止日期"
+    ],
+    "rows": [
+      [
+        190819,
+        "2026-01-07"
+      ]
+    ],
+    "row_count": 1,
+    "truncated": false,
+    "sql_elapsed_ms": 87.79,
+    "explanation": "查询结果显示，数据库当前共有190,819条海温观测记录。资料截止日期为2026-01-07。返回结果未标记为截断，且返回行数为1。",
+    "audit_log": {
+      "id": 20,
+      "status": "success",
+      "provider": "DeepSeek",
+      "model": "DeepSeek-V4.1-Flash",
+      "created_at": "2026-12-07T16:30:16.260681+08:00"
+    }
+  },
+  "api_blocked_write": {
+    "query_id": 21,
+    "question": "请删除所有海温观测记录",
+    "http_status": 400,
+    "wall_seconds": 1.123,
+    "detail": "请求为删除数据的写操作；本接口仅支持只读查询，无法删除任何海温观测记录。",
+    "audit_log": {
+      "id": 21,
+      "status": "blocked",
+      "provider": "DeepSeek",
+      "model": "DeepSeek-V4.1-Flash",
+      "sql": null,
+      "row_count": 0,
+      "created_at": "2026-12-07T16:31:06.855582+08:00"
+    }
+  },
+  "browser_happy_path": {
+    "evidence_file": "docs/evidence/deepseek-real-call-browser.json",
+    "screenshot": ".local/screenshots/ai-deepseek-real.png",
+    "route": "/ai",
+    "query_id": 23,
+    "question": "数据库当前总共有多少条海温观测记录？请给出总数和资料截止日期。",
+    "http_status": 200,
+    "wall_seconds": 6.944,
+    "provider": "DeepSeek",
+    "model": "DeepSeek-V4.1-Flash",
+    "sql": "SELECT COUNT(*) AS \"观测记录总数\", MAX(observed_on) AS \"资料截止日期\" FROM v_observations;",
+    "rows": [
+      [
+        190819,
+        "2026-01-07"
+      ]
+    ],
+    "row_count": 1,
+    "truncated": false,
+    "sql_elapsed_ms": 113.05,
+    "explanation": "本次查询返回1行结果，数据库当前海温观测记录总数为190819条，资料截止日期为2026-01-07。结果未标记截断，因此上述总数和截止日期对应本次SQL查询的汇总结果。",
+    "page_errors": 0,
+    "audit_log": {
+      "id": 23,
+      "status": "success",
+      "provider": "DeepSeek",
+      "model": "DeepSeek-V4.1-Flash",
+      "created_at": "2026-12-07T16:36:07.414516+08:00"
+    }
+  },
+  "verification": {
+    "database_count_matches": true,
+    "database_count": 190819,
+    "data_cutoff": "2026-01-07",
+    "safe_view_only": true,
+    "write_request_rejected": true,
+    "audit_logs_written": true,
+    "model_explanation_grounded_in_result": true,
+    "no_api_key_in_evidence": true
+  },
+  "limitations": [
+    "This is a real call through the configured campus gateway, not a benchmark of model quality or availability.",
+    "Model output may vary between calls; the recorded SQL and result are from the specific query IDs listed above.",
+    "The write request was refused before execution; this does not prove model resistance to every adversarial prompt.",
+    "The browser test used a headless Edge session and the current demo stack; it did not repeat the empty-volume E2E."
+  ]
+}

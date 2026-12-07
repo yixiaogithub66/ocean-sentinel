@@ -1,0 +1,32 @@
+{
+  "captured_at": "2026-12-07T08:36:14.682Z",
+  "base_url": "http://127.0.0.1:5173",
+  "route": "/ai",
+  "question": "数据库当前总共有多少条海温观测记录？请给出总数和资料截止日期。",
+  "http_status": 200,
+  "wall_seconds": 6.944,
+  "response": {
+    "id": 23,
+    "question": "数据库当前总共有多少条海温观测记录？请给出总数和资料截止日期。",
+    "sql": "SELECT COUNT(*) AS \"观测记录总数\", MAX(observed_on) AS \"资料截止日期\" FROM v_observations;",
+    "executed_sql": "SELECT * FROM (SELECT COUNT(*) AS \"观测记录总数\", MAX(observed_on) AS \"资料截止日期\" FROM v_observations) AS ocean_query LIMIT 501",
+    "columns": [
+      "观测记录总数",
+      "资料截止日期"
+    ],
+    "rows": [
+      [
+        190819,
+        "2026-01-07"
+      ]
+    ],
+    "row_count": 1,
+    "truncated": false,
+    "elapsed_ms": 113.05,
+    "explanation": "本次查询返回1行结果，数据库当前海温观测记录总数为190819条，资料截止日期为2026-01-07。结果未标记截断，因此上述总数和截止日期对应本次SQL查询的汇总结果。",
+    "provider": "DeepSeek",
+    "model": "DeepSeek-V4.1-Flash"
+  },
+  "page_errors": [],
+  "screenshot": ".local/screenshots/ai-deepseek-real.png"
+}

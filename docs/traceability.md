@@ -20,7 +20,7 @@
 | 登录与RBAC | FR-01 | `security.py`、`dependencies.py`、`api/auth.py` | `test_authentication_and_password_not_disclosed`、viewer403、最后管理员保护测试 |
 | 数据分析与预警 | FR-07–08 | `services/alerts.py`；Alert/AlertRule表 | 边界比较、仅最新资料、重复评估不复写ack；真实预警数量见verification |
 | 时间序列预测与评估 | FR-09、Q-08 | `services/forecasting.py`、`services/forecast_evaluation.py`；ForecastEvalRun/ForecastCellMetric表 | 单格数值等价红线≤10⁻⁶°C、特征/标签不看未来、间断不插值、全海域逐格可续跑及汇总口径测试；真实173格、强杀续跑与黄金格点见`forecast-grid-eval.json` |
-| 自然语言数据库交互 | FR-10 | `services/ai_query.py`、`api/ai.py` | DeepSeek实际调用证据单独记录，失败时503；无Key不伪造结果 |
+| 自然语言数据库交互 | FR-10 | `services/ai_query.py`、`api/ai.py` | 2026-12-07 真实调用校内网关 `DeepSeek-V4.1-Flash`：API 3.105 秒、浏览器 6.944 秒，均生成 `v_observations` 查询并返回 190,819/2026-01-07；写操作请求被拒绝并写入 blocked 审计。证据见`deepseek-real-call.json`与`deepseek-real-call-browser.json` |
 | SQL注入与越权防护 | FR-11 | `services/sql_guard.py`、独立ocean_reader、QueryLog | `tests/test_sql_guard.py`与reader拒绝写入/基础表、超时/行限制的验证 |
 | 气候态导入与海洋热浪 | FR-13、DR-08、Q-09 | `scripts/build_hobday_climatology.py`、`services/climatology.py`、`services/marine_heatwaves.py`、`services/marine_heatwave_service.py`、三张新表、`v_mhw_events` | 完整/短样本校验、Hobday边界、降级零事件、导入事务与API隔离见`test_climatology*.py`、`test_marine_heatwaves.py`；真实 1991–2020 基线、63,318 行和 2,546 个事件见`climatology-mhw.json` |
 | 球面距离与半径筛选 | FR-14、DR-09、Q-10 | `g4d5e6f7a8b9_ocean_haversine.py`、`api/science.py`、`sql_guard.py`、`frontend/src/SpatialFilter.tsx` | Haversine已知距离、IMMUTABLE/STRICT属性、半径API与部分参数422见`test_spatial_query.py`；真实精度/性能/权限见`spatial-haversine.json` |

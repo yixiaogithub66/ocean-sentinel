@@ -432,3 +432,13 @@
 - 回滚：保留当前演示栈和 `ocean-sentinel_pgdata`；E2E 使用独立 project `ocean-sentinel-e2e-20261207`，可单独 `docker compose -p ... down -v` 清理。
 - 依赖：T-040、Docker Engine、NOAA/NOC 网络源、本机 Edge + Playwright。
 - 备注：含镜像构建 65.861 秒；真实导入 210.964 秒；增量 15.158 秒；horizon=3 回测 911.887 秒；MHW 1.556 秒；worker 在 56/173 格时 SIGKILL，租约到期后 attempt=2 接管，最终 173/173、0 重复；最终 dump 3,197,724 字节、SHA-256 `f92b9019…`，恢复后全部计数一致。未调用 DeepSeek；未做断电级持久性或并发吞吐基准。
+
+### T-042 真实 DeepSeek 调用与安全边界
+
+- 状态：done
+- 目标：通过应用自身的 AI 查询接口和浏览器页面调用配置的真实 DeepSeek 网关，验证自然语言规划、SQL 白名单执行、结果解释、审计和写操作拒绝。
+- 验收：API 与浏览器均返回真实模型名、生成 SQL、数据库结果和解释；结果与数据库一致；写操作请求被拒绝并落审计；证据不记录 API Key。
+- 影响面（文件 / 接口）：`POST /api/v1/ai/query`、`GET /api/v1/ai/status`、`GET /api/v1/ai/history`、`docs/evidence/deepseek-real-call*.json`。
+- 回滚：不涉及数据库结构；删除本次查询审计记录即可，不修改观测和模型配置。
+- 依赖：T-041、已配置的校内网关密钥、当前演示栈。
+- 备注：模型 `DeepSeek-V4.1-Flash`；API query id 20 端到端 3.105 秒、SQL 87.79 ms；浏览器 query id 23 端到端 6.944 秒；删除请求 query id 21 被 400 拒绝并记为 blocked。该结果只证明当前连通性与工作流，不是模型质量或对抗鲁棒性基准。

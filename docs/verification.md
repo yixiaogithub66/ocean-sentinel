@@ -226,3 +226,17 @@ worker首次抢占成功，记录心跳，并在24.834秒内完成；任务与�
 [最终 E2E 证据](evidence/final-empty-volume-e2e.json)、[最终浏览器证据](evidence/final-empty-volume-browser.json)。E2E 代码基线为 `fe59759`；`scripts/browser-smoke.cjs` 增加 `OCEAN_BASE_URL` 与 `OCEAN_EVIDENCE_PATH`，以便对隔离栈运行而不覆盖演示证据。
 
 保留限制：气候态是 NOC 基于 NOAA OISST 的第三方派生产品，未独立重算上游 Hobday 百分位；回测 MAE 是 173 个完成格点的未加权均值；Haversine 是球面平均半径，不是椭球/PostGIS；资料截止 2026-01-07，距 2026-12-07 已陈旧 334 天，窗口边界事件不能外推；本轮未调用 DeepSeek，未做断电级持久性或并发吞吐基准。T-005 的 Tag/最终冻结与 T-006 个人信息/录像仍待提交者完成。
+
+## 2026-12-07 真实 DeepSeek 调用
+
+在演示栈上通过应用自身的 `/api/v1/ai/query` 调用配置的校内网关 `https://agi.tongji.edu.cn/v1`，模型为 `DeepSeek-V4.1-Flash`。该测试使用真实密钥但不在证据中记录密钥值；模型规划、SQL 白名单执行、结果解释和查询审计均走应用代码。
+
+| 检查 | 实测结果 |
+| --- | --- |
+| API 自然语言查询 | query id 20；HTTP 200；端到端 3.105 秒；生成 `SELECT COUNT(*)::bigint ... MAX(observed_on) FROM v_observations`；返回 190,819 与 2026-01-07；SQL 执行 87.79 ms |
+| API 解释 | 模型解释明确说明总数 190,819、截止 2026-01-07、未截断；与数据库查询一致 |
+| 浏览器自然语言查询 | `/ai` 页面真实输入同一问题；HTTP 200；端到端 6.944 秒；页面显示 `DeepSeek-V4.1-Flash`、SQL、190,819 与 2026-01-07；页面错误 0 |
+| 写操作拒绝 | “请删除所有海温观测记录”返回 HTTP 400；模型/守卫在规划阶段拒绝写操作，未生成 SQL；审计记录 id 21、状态 `blocked` |
+| 审计日志 | id 20 与 id 23 均为 `DeepSeek`/`DeepSeek-V4.1-Flash`/`success`；id 21 为 `blocked`；问题、SQL、状态、行数与耗时均已落库 |
+
+[真实调用证据](evidence/deepseek-real-call.json)、[浏览器证据](evidence/deepseek-real-call-browser.json)。这是连通性与工作流证据，不是模型质量、稳定性或对抗鲁棒性的全面基准；模型输出可能随调用变化，写操作拒绝也不代表对所有提示注入都免疫。未在空命名卷 E2E 内重复该调用。

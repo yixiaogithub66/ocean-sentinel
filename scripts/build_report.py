@@ -516,9 +516,10 @@ def screenshot_flowables(
             w, h = source.size
         image_width = min(WIDTH, w)
         image_height = image_width * h / w
-        if image_height > 420:
-            image_width *= 420 / image_height
-            image_height = 420
+        max_height = 360 if index == 1 else 420
+        if image_height > max_height:
+            image_width *= max_height / image_height
+            image_height = max_height
         figure = Image(str(path), width=image_width, height=image_height)
         label = next(
             (text for key, text in labels.items() if key in path.stem.lower()),

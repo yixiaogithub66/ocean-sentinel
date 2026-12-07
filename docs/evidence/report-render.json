@@ -1,15 +1,15 @@
 {
   "status": "passed",
-  "checked_at": "2026-12-07T08:19:43+00:00",
+  "checked_at": "2026-12-07T08:42:00+00:00",
   "source": "docs/course-report.md",
   "output": "docs/海温智测课程设计报告.pdf",
   "builder": "scripts/build_report.py",
-  "source_sha256": "f138b39092b9aebc590bddb3649edc57fd9abf64f28e5a4aa305f057965418f9",
-  "pdf_sha256": "d734495e4606135dcdc47df5a64ae964335e92b677a030dc2e66800c8c77222d",
-  "builder_sha256": "9f26d0b130561215517a26c57796469223173052b77bde5ab964fad7165d77e6",
-  "source_han_characters": 14731,
+  "source_sha256": "c12ef6333d4094dbb19fb6e904407a2f2b48954b16b9479f74a7b9eda7600678",
+  "pdf_sha256": "3635a7504a3f047f72c7cc1d61f0f9c9d60b2742052e2e02ac8ca7d9259f0b34",
+  "builder_sha256": "90e9eadd421937633fadf1d63fdffdd253c7943a4a50620ab5c3813d8d215904",
+  "source_han_characters": 14808,
   "pages": 23,
-  "pdf_bytes": 836435,
+  "pdf_bytes": 837090,
   "visual_qa": {
     "renderer": "Poppler pdftoppm",
     "dpi": 100,
@@ -38,16 +38,16 @@
       22,
       23
     ],
-    "preview_directory": ".local/report-final-e2e-20261207-v3/",
-    "contact_sheet": ".local/report-final-e2e-20261207-v3/contact-sheet.png",
+    "preview_directory": ".local/report-final-deepseek-20261207-v2/",
+    "contact_sheet": ".local/report-final-deepseek-20261207-v2/contact-sheet.png",
     "issues_remaining": [],
     "fixes": [
       "removed the forced PageBreak at the start of screenshot_flowables",
-      "reduced the screenshot height cap to 420 points so the first screenshot follows the final E2E paragraph without leaving a mostly blank page",
+      "set the first screenshot height cap to 360 points and other screenshots to 420 points so the first screenshot follows the final E2E paragraph without leaving a mostly blank page",
       "kept one full-width screenshot per page for legibility",
       "verified the reflowed screenshot pages and the final references page"
     ],
-    "latest_revision_check": "All 23 pages were reviewed through the contact sheet; pages 18-20 were additionally opened at full resolution to confirm the screenshots, captions and absence of the previous blank page."
+    "latest_revision_check": "All 23 pages were reviewed through the contact sheet; page 18 was additionally opened at full resolution after adding the real DeepSeek paragraph to confirm the screenshots, captions and absence of the previous blank page."
   },
   "content_checks": {
     "outline_entries": 17,

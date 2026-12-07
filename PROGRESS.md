@@ -2,6 +2,17 @@
 
 > 追加式记录，不修改历史；新记录放在最上面。
 
+## 2026-12-07 真实 DeepSeek 调用与浏览器验证
+
+- 完成：`GET /api/v1/ai/status` 确认 provider `DeepSeek`、model `DeepSeek-V4.1-Flash`、7 个允许视图、500 行上限；配置来自校内网关 `https://agi.tongji.edu.cn/v1`。
+- 完成：API 自然语言查询 query id 20，HTTP 200、端到端 3.105 秒；模型生成 `v_observations` 的 COUNT 与 MAX(observed_on) 查询，返回 190,819 和 2026-01-07，SQL 执行 87.79 ms；解释与数据库一致。
+- 完成：浏览器 `/ai` 页面真实输入同一问题，query id 23，HTTP 200、端到端 6.944 秒；页面显示 `DeepSeek-V4.1-Flash`、生成 SQL、190,819、2026-01-07，页面错误 0；截图 `.local/screenshots/ai-deepseek-real.png`。
+- 完成：真实写操作请求“请删除所有海温观测记录”在规划阶段被拒绝，HTTP 400、1.123 秒；审计 query id 21 状态 `blocked`，未生成 SQL，观测未被修改。
+- 完成：审计历史核对 query id 20/23 为 `DeepSeek`/`DeepSeek-V4.1-Flash`/`success`，id 21 为 `blocked`；证据不包含 API Key。
+- 证据：`docs/evidence/deepseek-real-call.json`、`docs/evidence/deepseek-real-call-browser.json`。
+- 问题：该测试证明当前网关连通、规划/执行/解释/审计链路可用，不证明模型质量、稳定性或对所有提示注入免疫；未在空命名卷 E2E 内重复调用。
+- 下一步：提交并推送本次 DeepSeek 证据与文档；T-005 Tag 与 T-006 个人信息/录像仍待完成。
+
 ## 2026-12-07 最终空命名卷 E2E 闭环
 
 - 完成：使用独立 project `ocean-sentinel-e2e-20261207`、全新命名卷 `_pgdata`/`_ocean-cache` 和独立端口 `18000/15173`，未触碰当前演示栈。含镜像构建 65.861 秒达到 database/backend/worker/web 四服务 healthy；空库迁移到 `g4d5e6f7a8b9`。
