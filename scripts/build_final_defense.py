@@ -566,8 +566,8 @@ def build() -> None:
     add_header(slide, "04 / 总体架构", 5, dark=True)
     add_title(
         slide,
-        "PostgreSQL 保存权威事实，worker 承担长任务",
-        "React → FastAPI → PostgreSQL；API 只创建租约任务，独立 worker 执行导入、增量、回测和热浪。",
+        "API 同步检测海洋热浪，worker 执行导入和预测",
+        "API 在同一事务中保存热浪事件和审计记录，提交后返回检测摘要。独立 worker 从 PostgreSQL 领取任务并续租",
         dark=True,
     )
 
@@ -578,23 +578,26 @@ def build() -> None:
         add_text(slide, x + 0.18, y + 0.62, w - 0.36, 0.32, detail, size=9.3, color=MUTED_DARK, line_spacing=1.1)
 
     flow_box(0.7, 2.2, 2.65, 1.05, "中文浏览器", "React / TypeScript")
-    flow_box(3.95, 2.2, 2.7, 1.05, "认证与业务 API", "FastAPI / Pydantic / RBAC")
+    flow_box(3.95, 2.2, 2.7, 1.05, "FastAPI 业务接口", "同步评估阈值与检测海洋热浪")
     flow_box(7.2, 2.2, 2.7, 1.05, "PostgreSQL", "权威事实、运行与审计", True)
     flow_box(10.55, 2.2, 2.1, 1.05, "Alembic", "表 / 视图 / 触发器迁移")
-    for x in (3.36, 6.66, 9.92):
-        add_text(slide, x, 2.6, 0.48, 0.22, "→", size=18, color=TEAL_BRIGHT, align=PP_ALIGN.CENTER)
+    for x, arrow in ((3.36, "→"), (6.66, "→"), (9.92, "←")):
+        add_text(slide, x, 2.6, 0.48, 0.22, arrow, size=18, color=TEAL_BRIGHT, align=PP_ALIGN.CENTER)
     flow_box(0.7, 3.88, 2.65, 1.05, "NOAA 公开资料", "OISST v2.1 / NetCDF / SHA-256")
     flow_box(3.95, 3.88, 2.7, 1.05, "独立 worker", "SKIP LOCKED / 心跳 / 租约")
-    flow_box(7.2, 3.88, 2.7, 1.05, "科学分析服务", "阈值 / 预测 / Hobday 热浪")
+    flow_box(7.2, 3.88, 2.7, 1.05, "后台任务", "导入、增量同步、单格预测与回测")
     add_text(slide, 3.36, 4.28, 0.48, 0.22, "→", size=18, color=TEAL_BRIGHT, align=PP_ALIGN.CENTER)
     add_text(slide, 6.66, 4.28, 0.48, 0.22, "→", size=18, color=TEAL_BRIGHT, align=PP_ALIGN.CENTER)
-    add_line(slide, 8.55, 4.93, 8.55, 3.25, TEAL_BRIGHT, 1.8)
+    add_line(slide, 8.55, 3.88, 8.55, 3.25, TEAL_BRIGHT, 1.8)
     flow_box(0.7, 5.56, 2.65, 1.05, "DeepSeek", "生成候选 SQL 与解释")
     flow_box(3.95, 5.56, 2.7, 1.05, "SQL 安全守卫", "AST / 显式视图白名单")
-    flow_box(7.2, 5.56, 2.7, 1.05, "独立只读连接", "只读事务 / 5 秒 / 500 行")
+    flow_box(7.2, 5.56, 2.7, 1.05, "PostgreSQL 只读连接", "只读事务 / 5 秒 / 500 行")
     add_text(slide, 3.36, 5.96, 0.48, 0.22, "→", size=18, color=TEAL_BRIGHT, align=PP_ALIGN.CENTER)
     add_text(slide, 6.66, 5.96, 0.48, 0.22, "→", size=18, color=TEAL_BRIGHT, align=PP_ALIGN.CENTER)
-    add_line(slide, 8.55, 5.56, 8.55, 3.25, TEAL_BRIGHT, 1.8)
+    add_line(slide, 9.9, 6.08, 10.18, 6.08, TEAL_BRIGHT, 1.4)
+    add_line(slide, 10.18, 6.08, 10.18, 2.72, TEAL_BRIGHT, 1.4)
+    add_line(slide, 10.18, 2.72, 9.9, 2.72, TEAL_BRIGHT, 1.4)
+    add_text(slide, 9.92, 2.61, 0.45, 0.22, "←", size=13, color=TEAL_BRIGHT, align=PP_ALIGN.CENTER)
     add_rect(slide, 10.55, 3.88, 2.1, 2.73, NAVY_SOFT, line=LINE_DARK, radius=0.05)
     add_text(slide, 10.78, 4.1, 1.65, 0.25, "运行参数", size=11, color=GOLD, bold=True)
     for i, (value, label) in enumerate(
@@ -611,13 +614,14 @@ def build() -> None:
         add_text(slide, 11.35, y + 0.03, 1.05, 0.2, label, size=8.4, color=MUTED_DARK)
     add_source(
         slide,
-        "依据：docs/architecture.md；compose.yaml；backend/app/worker.py；docs/evidence/worker-jobs.json。",
+        "依据  FastAPI 热浪检测接口、后台任务分派代码与 Docker Compose 部署配置",
         dark=True,
     )
     add_notes(
         slide,
-        "架构重点不是微服务，而是职责分开。API 只做鉴权、查询、问数和短事务；长任务写入 worker_jobs，由独立 worker 用 SKIP LOCKED 抢占。"
-        "这样 API 重启不会丢失正在执行的导入或回测；租约过期后另一个 worker 才能接管。Docker 当前是 2 个 API worker + 1 个任务 worker。"
+        "点击“运行海洋热浪检测”时，API 同步调用检测服务，把热浪事件和审计记录一起提交，再返回本次检测摘要。"
+        "发起全海域回测时，页面先收到任务编号，随后轮询进度。独立 worker 用 SKIP LOCKED 领取任务，负责 NOAA 导入、增量同步、单格预测和全海域回测。"
+        "Docker 运行 2 个 API 进程和 1 个任务进程。"
     )
 
     # ---------------------------------------------------------- 06 database design

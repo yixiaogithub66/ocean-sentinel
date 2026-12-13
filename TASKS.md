@@ -21,7 +21,7 @@
 - 影响面（文件 / 接口）：`backend/app/schemas.py`、`POST /api/v1/data/import`。
 - 回滚：恢复原 731 天校验。
 - 依赖：无。
-- 备注：新增 `backend/tests/test_science.py` 回归用例。
+- 备注：`backend/tests/test_science.py`验证Pydantic与服务层范围；`backend/tests/test_api.py`另验证完整1096日HTTP请求返回202并创建同范围持久任务。
 
 ### T-002 修复预测真实失败后展示旧成功结果
 
@@ -31,17 +31,17 @@
 - 影响面（文件 / 接口）：`frontend/src/pages/Forecasts.tsx`、`frontend/src/pages/analysis-refinement.test.tsx`。
 - 回滚：恢复原 `runId` 保留逻辑。
 - 依赖：无。
-- 备注：后端失败运行未返回 `run_id` 的契约保持不变；本次先保证前端不误用旧结果。
+- 备注：后端失败运行未返回 `run_id` 的契约保持不变；HTTP 422时清空运行选择，历史结果须显式重新选择。前端回归覆盖真实HTTP错误响应。
 
 ### T-003 修复浏览器烟雾测试与新版预测页脱节
 
 - 状态：done
 - 目标：脚本等待当前 `.analysis-forecast-controls select`，并允许通过环境变量覆盖演示资料日与观测总数。
-- 验收：脚本不再引用已废弃 `.forecast-controls`；默认仍兼容当前 2025-12-31 / 189608 演示库。
+- 验收：脚本不再引用已废弃 `.forecast-controls`；当前脚本默认检查资料截止日 2026-01-07 和 190,819 条观测。
 - 影响面（文件 / 接口）：`scripts/browser-smoke.cjs`。
 - 回滚：恢复旧选择器与硬编码值。
 - 依赖：安装 Playwright 或设置 `PLAYWRIGHT_MODULE_PATH`。
-- 备注：本轮未执行浏览器脚本，当前环境未安装 Playwright。
+- 备注：2026-12-13 使用本地临时`playwright-core`和Edge复验本地生产构建，11项检查通过；首页与六个子页桌面无横溢、七页390px无横溢、脚本错误0，CSV 1,211行。证据为`docs/evidence/browser-verification.json`。
 
 ### T-004 完成阶段 1 全量代码门禁
 
@@ -421,7 +421,7 @@
 - 影响面（文件 / 接口）：`services/job_manager.py`、`worker.py`、`ocean_data.py`、`incremental.py`、`forecasting.py`、`forecast_evaluation.py`、`marine_heatwave_service.py`、`api/science.py`、`api/data.py`、`alembic/versions/b9...`、对应测试与文档。
 - 回滚：保留当前工作树；不得回退已完成业务run保护、水位完整性证明或提交前租约校验。
 - 依赖：T-038、T-039。
-- 备注：后端192项pytest、前端54项Vitest、Ruff、Alembic check、TypeScript、Vite build、Prettier通过；backend/worker/web重建后四服务healthy。真实MHW重评173/173、0降级、2,546事件；浏览器10项工作流、七页桌面与390px 0横溢、0脚本错误，CSV 1,211行。报告PDF当时由24页重排为23页；2026-12-13加入核心数据字典摘要后最终为24页。最终空卷E2E见T-041；个人信息、录像、T-005 Tag仍待完成。
+- 备注：2026-12-07后端192项pytest、前端54项Vitest通过；最终空卷E2E见T-041。报告页数及当前代码门禁见T-045；个人信息、录像、T-005 Tag仍待完成。
 
 ### T-041 最终空命名卷端到端闭环
 
@@ -447,8 +447,48 @@
 
 - 状态：done
 - 目标：按2026年秋课程指南完成系统设计与开发报告，并生成可直接用于期末答辩的逐页材料。
-- 验收：报告14,980个汉字、24页，包含问题定义、可行性、需求/数据字典/数据流、ER、逻辑/物理设计、实现、测试、部署运维；PDF含向量架构图、核心ER图和真实界面；答辩PPT为12页、16:9、含真实截图、最新E2E数据和逐页讲解备注。
+- 验收：课程报告为1.0–1.5万字，涵盖需求、数据字典、DFD、ER、规范化、实现、测试与运维。答辩材料包含演示文稿、PDF和讲稿。T-045复核表达与版式，最终数字以`docs/evidence/report-render.json`为准。
 - 影响面（文件 / 接口）：`docs/course-report.md`、`docs/海温智测课程设计报告.pdf`、`docs/presentation/海温智测-期末答辩.pptx`、`docs/presentation/海温智测-期末答辩.pdf`、`docs/presentation/期末答辩-讲稿.md`、`docs/media/final/`。
 - 回滚：删除新增的答辩PPT、讲稿与媒体目录即可；报告改动可通过版本控制回退，不影响数据库结构。
 - 依赖：T-040、T-041、T-042；课程指南`数据库系统原理课程设计指南-2026年秋`。
-- 备注：已写入姓名`易潇`、学号`2453783`；班级、指导教师和8–10分钟完整演示录像仍待提交者确认/完成。报告和PPT均保留AI辅助披露。
+- 备注：已写入姓名`易潇`、学号`2453783`；班级、指导教师和8–10分钟完整演示录像仍待提交者确认/完成。报告和PPT均保留AI辅助披露。后续更正与验证见T-044。
+
+### T-044 校正建库脚本、报告数据流图与热浪执行说明
+
+- 状态：done
+- 目标：使独立 SQL 建库与当前迁移一致，给出可独立阅读的业务数据流图，统一报告、答辩页和讲稿中的执行职责。
+- 验收：在独立 PostgreSQL 17 空库分别执行脚本和迁移，核对版本、结构与参考数据。报告保留 1.0–1.5 万汉字，图中标出外部实体、处理、数据存储和带名称的流向。生成物准确描述 API 同步检测与 worker 任务，逐页检查导出布局。
+- 影响面（文件 / 接口）：`database/`、SQL 校验、`docs/course-report.md`、报告与答辩生成脚本、期末材料、验证记录。
+- 回滚：按本次变更范围恢复脚本与文稿，从备份恢复本地演示文稿，验证库独立销毁。
+- 依赖：T-043，PostgreSQL 17、Alembic、报告及演示文稿渲染环境。
+- 备注：在当前功能分支完成，未碰演示数据库、真实观测和密码配置。班级/指导教师/录像仍由T-006处理。
+
+### T-045 使用中文表达词性审查优化课程报告
+
+- 状态：done
+- 目标：依据 `chinese-pos-expression-audit` 检查课程报告的主谓宾、修饰范围、动宾搭配和段落衔接，优化全文措辞。
+- 验收：先完整阅读报告，逐处核对主体/动作/对象及依据；修改保留原技术事实、条件和结论强度，正文结构不变；汉字数不超过15,000；重建报告PDF和哈希证据，并核对版面及最终文件。
+- 影响面（文件 / 接口）：`docs/course-report.md`、报告PDF、`docs/evidence/report-render.json`、`docs/verification.md`、TASKS、PROGRESS。
+- 回滚：仅回退本任务修改的报告文案、报告PDF、渲染证据和任务记录。
+- 依赖：T-043、T-044，课程设计报告现稿与 `chinese-pos-expression-audit`。
+- 备注：使用技能六课方法进行逐段最小改写；保留必要的科学边界与证据限定。最终源稿计14,702个汉字，PDF 23页、17个书签、50个链接、3张真实截图，23页逐页渲染复核通过；源稿/PDF/builder哈希均与report-render证据一致。后端193项、前端58项测试、TypeScript、Vite build、Ruff、Alembic和Prettier通过。生成与渲染检查文件位于`.local/report-t045/`。
+
+### T-046 修复趋势图缺日被压缩的问题
+
+- 状态：done
+- 目标：趋势图按连续日历显示日期，缺失日期保留空值并断线，不插值。
+- 验收：覆盖中间缺日、窗口首尾缺日、跨月闰日和空序列；前端回归通过。
+- 影响面（文件 / 接口）：`frontend/src/charts.tsx`、`frontend/src/pages/Dashboard.tsx`、`frontend/src/charts.test.ts`。
+- 回滚：恢复按API已有观测日期压缩横轴的实现。
+- 依赖：无。
+- 备注：不改API契约；Dashboard窗口截至最新资料日并含当日，按UTC逐日补空值。相关前端测试58项通过。
+
+### T-047 复验三年导入与预测失败处理，校正手动SQL响应类型
+
+- 状态：done
+- 目标：确保1096日推荐导入可通过API创建任务；HTTP预测请求失败时隐藏旧运行结果；共享AI查询响应正确表达手动SQL的空模型字段。
+- 验收：API回归验证2023-01-01至2025-12-31、1096日和HTTP 202入队；前端HTTP 422回归确认失败后旧指标隐藏、历史运行需主动恢复；手动SQL返回`model:null`并在界面显示“手动 SQL”。
+- 影响面（文件 / 接口）：`backend/tests/test_api.py`、`frontend/src/pages/Forecasts.tsx`、`frontend/src/types.ts`、`frontend/src/pages/AI.tsx`、前端回归、`docs/api-contract.md`。
+- 回滚：回退本次入队测试、手动查询类型及展示、相关回归与契约说明。
+- 依赖：无。
+- 备注：2026-12-13完整回归为后端193 passed、前端58 passed；接口契约以实际HTTP响应为准，`trained_until`、`error_message`等已是可空字段。

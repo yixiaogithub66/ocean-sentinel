@@ -1,22 +1,22 @@
 {
   "status": "passed",
-  "prepared_at": "2026-12-13T06:39:20+00:00",
+  "prepared_at": "2026-12-13T17:38:55+08:00",
   "pptx": {
     "path": "docs\\presentation\\海温智测-期末答辩.pptx",
-    "bytes": 456505,
-    "sha256": "a8e0bbe187fabfeefcfdf78b4d0893ad3b6983d8dd5a417e39c5ca5c8b425863"
+    "bytes": 488224,
+    "sha256": "2b44ebbf695e77393b9ffffe05f100bd1099b2daa953924a5e887a5d6bcc1929"
   },
   "pdf": {
     "path": "docs\\presentation\\海温智测-期末答辩.pdf",
-    "bytes": 731386,
-    "sha256": "34b5a1f44b4f33cb03b259109efc4cddb3c800f5671ad63c9160123b61c1b40c",
+    "bytes": 738170,
+    "sha256": "275a591d38e4ed8949f66f33b43eb35fcc44c93b39742432669756876dbbc370",
     "pages": 12
   },
   "slide_count": 12,
   "aspect_ratio": 1.777733,
   "notes": {
     "all_slides_have_notes": true,
-    "total_characters": 1920,
+    "total_characters": 1916,
     "file": "docs/presentation/期末答辩-讲稿.md"
   },
   "slides": [
@@ -52,7 +52,7 @@
       "page": 5,
       "text_shapes": 44,
       "notes_present": true,
-      "notes_characters": 168,
+      "notes_characters": 164,
       "replacement_character": false
     },
     {
@@ -110,40 +110,19 @@
     "no_todo_marker": true,
     "real_evidence_numbers": true,
     "ai_disclosure_present": true,
-    "identity_present": true
+    "identity_present": true,
+    "architecture_describes_synchronous_mhw": true,
+    "readonly_sql_route_retained": true,
+    "all_slides_have_notes": true
   },
   "visual_qa": {
-    "renderer": "Microsoft PowerPoint export + Poppler pdftoppm",
-    "dpi": 90,
-    "all_slides_reviewed": [
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9,
-      10,
-      11,
-      12
+    "renderer": "Microsoft PowerPoint PDF export + Poppler pdftoppm",
+    "modified_slide_reviewed": [
+      5
     ],
-    "contact_sheet": ".local/final-defense-final/contact-sheet.png",
-    "full_resolution_reviewed": [
-      1,
-      2,
-      3,
-      4,
-      5,
-      6,
-      7,
-      8,
-      9,
-      10,
-      11,
-      12
-    ],
+    "full_resolution_render": ".local/t044-docs/candidate2-final-slide-05.png",
+    "slide_count_preserved": true,
+    "slides_1_to_4_and_6_to_12_retained_from_original": true,
     "issues_remaining": []
   },
   "source_media": [

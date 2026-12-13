@@ -1,6 +1,6 @@
 """Build the editable Markdown course report as an embedded-font Chinese PDF.
 
-Uses ReportLab only; Mermaid architecture is rendered as native PDF vectors.
+The architecture, data flow and entity diagrams are native PDF vectors.
 Run with the bundled Python runtime, or install reportlab, pillow and pypdf.
 """
 
@@ -11,6 +11,7 @@ import html
 import json
 import re
 from datetime import date
+from math import atan2, cos, pi, sin
 from pathlib import Path
 from typing import Any
 
@@ -187,12 +188,32 @@ def inline(text: str, *, citations: bool = True) -> str:
     return value
 
 
+def draw_arrow(canvas: Any, *points: tuple[float, float]) -> None:
+    canvas.setStrokeColor(GRAY)
+    canvas.setLineWidth(0.9)
+    path = canvas.beginPath()
+    path.moveTo(*points[0])
+    for point in points[1:]:
+        path.lineTo(*point)
+    canvas.drawPath(path)
+    x, y = points[-1]
+    px, py = points[-2]
+    angle = atan2(y - py, x - px)
+    canvas.setFillColor(GRAY)
+    tip = canvas.beginPath()
+    tip.moveTo(x, y)
+    for side in (angle - pi / 7, angle + pi / 7):
+        tip.lineTo(x - 5 * cos(side), y - 5 * sin(side))
+    tip.close()
+    canvas.drawPath(tip, stroke=0, fill=1)
+
+
 class ArchitectureDiagram(Flowable):
     """Vector architecture with distinct science import and safe SQL paths."""
 
     def __init__(self, width: float = WIDTH) -> None:
         super().__init__()
-        self.width, self.height = width, 275
+        self.width, self.height = width, 180
 
     def draw(self) -> None:
         canvas = self.canv
@@ -205,60 +226,101 @@ class ArchitectureDiagram(Flowable):
         ) -> None:
             canvas.setFillColor(TEAL if accent else PALE)
             canvas.setStrokeColor(TEAL if accent else LINE)
-            canvas.roundRect(x, y, 136, 47, 5, stroke=1, fill=1)
+            canvas.roundRect(x, y, 136, 38, 4, stroke=1, fill=1)
             canvas.setFillColor(colors.white if accent else NAVY)
             canvas.setFont("ReportHei", 11)
-            canvas.drawCentredString(x + 68, y + 28, title)
+            canvas.drawCentredString(x + 68, y + 22, title)
             canvas.setFont("ReportSong", 8.6)
-            canvas.drawCentredString(x + 68, y + 12, detail)
+            canvas.drawCentredString(x + 68, y + 8, detail)
 
-        def arrow(points: list[tuple[float, float]]) -> None:
-            canvas.setStrokeColor(GRAY)
-            canvas.setLineWidth(1)
-            path = canvas.beginPath()
-            path.moveTo(*points[0])
-            for p in points[1:]:
-                path.lineTo(*p)
-            canvas.drawPath(path)
-            x, y = points[-1]
-            px, py = points[-2]
-            from math import atan2, cos, pi, sin
-
-            angle = atan2(y - py, x - px)
-            canvas.setFillColor(GRAY)
-            tip = canvas.beginPath()
-            tip.moveTo(x, y)
-            tip.lineTo(x - 6 * cos(angle - pi / 7), y - 6 * sin(angle - pi / 7))
-            tip.lineTo(x - 6 * cos(angle + pi / 7), y - 6 * sin(angle + pi / 7))
-            tip.close()
-            canvas.drawPath(tip, stroke=0, fill=1)
-
-        box(2, 220, "中文浏览器客户端", "React / TypeScript")
-        box(164, 220, "认证与业务 API", "FastAPI / 角色权限")
-        box(326, 220, "PostgreSQL", "事实、运行与审计", True)
-        box(2, 132, "NOAA 公开资料", "OISST v2.1 日网格")
-        box(164, 132, "任务与事务导入", "worker / 水位 / 哈希")
-        box(326, 132, "规则、热浪与预测", "阈值 / P90 / 回测")
-        box(2, 30, "DeepSeek", "生成候选 SQL")
-        box(164, 30, "SQL 安全守卫", "AST / 显式视图白名单")
-        box(326, 30, "独立只读连接", "只读事务 / 超时 / 限行")
-        arrow([(138, 243), (164, 243)])
-        arrow([(300, 243), (326, 243)])
-        arrow([(138, 155), (164, 155)])
-        arrow([(300, 155), (312, 155), (312, 202), (360, 202), (360, 220)])
-        arrow([(394, 220), (394, 179)])
-        arrow([(410, 179), (410, 220)])
-        arrow([(138, 53), (164, 53)])
-        arrow([(300, 53), (326, 53)])
-        arrow([(462, 53), (468, 53), (468, 243), (462, 243)])
-        canvas.setFont("ReportSong", 8.5)
-        canvas.setFillColor(GRAY)
-        canvas.drawString(
-            3,
-            7,
-            "API 只创建租约任务；独立 worker 执行导入、增量、热浪与回测。预测和事件与观测事实分表保存。",
-        )
+        box(2, 136, "中文浏览器客户端", "React / TypeScript")
+        box(164, 136, "FastAPI 业务接口", "同步评估阈值与检测海洋热浪")
+        box(326, 136, "PostgreSQL", "观测、任务、结果与审计", True)
+        box(2, 70, "NOAA 公开资料", "OISST v2.1 日网格")
+        box(164, 70, "独立 worker", "领取任务并续租")
+        box(326, 70, "后台任务", "导入、增量同步、预测与回测")
+        box(2, 4, "DeepSeek", "生成候选 SQL")
+        box(164, 4, "SQL 安全守卫", "AST / 显式视图白名单")
+        box(326, 4, "独立只读连接", "只读事务 / 超时 / 限行")
+        for y in (155, 89, 23):
+            draw_arrow(canvas, (138, y), (164, y))
+            draw_arrow(canvas, (300, y), (326, y))
+        draw_arrow(canvas, (342, 136), (342, 122), (232, 122), (232, 108))
+        draw_arrow(canvas, (394, 108), (394, 136))
+        draw_arrow(canvas, (462, 23), (469, 23), (469, 155), (462, 155))
         canvas.restoreState()
+
+
+class DataFlowDiagram(Flowable):
+    """Use the report's Mermaid labels, with fixed routing for the two analysis branches."""
+
+    def __init__(self, block: list[str]) -> None:
+        super().__init__()
+        self.width, self.height = WIDTH, 410
+        source = "\n".join(block)
+        self.labels = dict(re.findall(r"^\s*([EPD]\d+)[\[(]+([^\])]+)", source, re.MULTILINE))
+        self.flows = {
+            (start, end): label
+            for start, label, end in re.findall(r"(\w+) -->\|([^|]+)\| (\w+)", source)
+        }
+
+    def draw(self) -> None:
+        c = self.canv
+        c.saveState()
+        c.scale(self.width / 470, self.width / 470)
+        nodes = self.labels.copy()
+        flows = self.flows.copy()
+
+        def node(key: str, x: int, y: int) -> None:
+            text = nodes.pop(key)
+            c.setLineWidth(1)
+            c.setStrokeColor(TEAL if key[0] != "E" else GRAY)
+            c.setFillColor(PALE)
+            if key.startswith("D"):
+                for edge in (y - 13, y + 13):
+                    c.line(x - 55, edge, x + 55, edge)
+            elif key.startswith("P"):
+                c.roundRect(x - 58, y - 15, 116, 30, 12, fill=1)
+            else:
+                c.rect(x - 33, y - 13, 66, 26)
+            c.setFillColor(NAVY)
+            c.setFont("ReportHei", 10.5)
+            c.drawCentredString(x, y - 3.6, text)
+
+        def flow(start: str, end: str, x: int, y: int, *path: tuple[int, int]) -> None:
+            draw_arrow(c, *path)
+            c.setFillColor(GRAY)
+            c.setFont("ReportSong", 9)
+            c.drawCentredString(x, y, flows.pop((start, end)))
+
+        for x, column in (
+            (90, ("E1", "P1", "D1", "P3", "D3")),
+            (380, ("E2", "P2", "D2", "P4", "D4")),
+        ):
+            for key, y in zip(column, (391, 322, 256, 163, 95), strict=True):
+                node(key, x, y)
+        node("E3", 235, 163)
+        node("E4", 235, 95)
+        node("P5", 235, 26)
+        flow("E1", "P1", 45, 355, (77, 378), (77, 337))
+        flow("E2", "P1", 235, 363, (364, 378), (364, 357), (110, 357), (110, 337))
+        flow("E2", "P2", 425, 355, (393, 378), (393, 337))
+        flow("P1", "D1", 132, 285, (90, 307), (90, 269))
+        flow("P2", "D2", 421, 285, (380, 307), (380, 269))
+        flow("D1", "P3", 43, 207, (74, 243), (74, 178))
+        flow("D1", "P4", 235, 216, (110, 243), (110, 210), (360, 210), (360, 178))
+        flow("D2", "P4", 428, 207, (396, 243), (396, 178))
+        flow("E3", "P3", 175, 169, (202, 163), (148, 163))
+        flow("E3", "P4", 295, 169, (268, 163), (322, 163))
+        flow("P3", "D3", 53, 125, (90, 148), (90, 108))
+        flow("P4", "D4", 417, 125, (380, 148), (380, 108))
+        flow("D3", "P5", 133, 32, (90, 82), (90, 26), (177, 26))
+        flow("D4", "P5", 337, 32, (380, 82), (380, 26), (293, 26))
+        flow("E4", "P5", 198, 59, (221, 82), (221, 41))
+        flow("P5", "E4", 278, 59, (249, 41), (249, 82))
+        if nodes or flows:
+            raise ValueError(f"Missing layout for data flow nodes {nodes} or edges {flows}")
+        c.restoreState()
 
 
 class ERDiagram(Flowable):
@@ -330,12 +392,12 @@ class ERDiagram(Flowable):
         c.drawString(
             3,
             36,
-            "补充实体：import_runs、users、query_logs、audit_logs；12 张核心表 + 8 张阶段扩展表。",
+            "任务与分片、回测运行与逐格指标均为一对多。每个资料来源至多对应一条增量水位记录。",
         )
         c.drawString(
             3,
             17,
-            "图示保留主要一对多关系；可空性、删除策略与完整字段见数据库设计文档。",
+            "一套气候态基线可关联多条逐日统计与热浪事件，两类记录均通过外键关联监测网格。",
         )
         c.restoreState()
 
@@ -633,16 +695,14 @@ def build(
                 block.append(lines[index])
                 index += 1
             if language == "mermaid":
+                data_flow = "%% DFD" in (row.strip() for row in block)
+                diagram = DataFlowDiagram(block) if data_flow else ArchitectureDiagram()
+                caption = (
+                    "图 1-2  海温预测与海洋热浪检测数据流图（DFD）"
+                    if data_flow else "图 1-1  应用架构与资料、分析及安全查询路径"
+                )
                 story.append(
-                    KeepTogether(
-                        [
-                            ArchitectureDiagram(),
-                            Paragraph(
-                                "图 1  应用架构与资料、分析及安全查询路径",
-                                styles["caption"],
-                            ),
-                        ]
-                    )
+                    KeepTogether([diagram, Paragraph(caption, styles["caption"])])
                 )
             else:
                 story.append(

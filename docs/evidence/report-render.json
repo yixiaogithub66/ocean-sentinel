@@ -1,15 +1,15 @@
 {
   "status": "passed",
-  "checked_at": "2026-12-13T06:37:02+00:00",
+  "checked_at": "2026-12-13T20:22:23+08:00",
   "source": "docs/course-report.md",
   "output": "docs/海温智测课程设计报告.pdf",
   "builder": "scripts/build_report.py",
-  "source_sha256": "a9769cf40fa583fa0e04b788789232e3ab71f9b8da3a3d6a2876099a85dd8749",
-  "pdf_sha256": "e08ab558115ece1bee34f1ef5ea598e984ff9fd904298ae4330d5e22365b914a",
-  "builder_sha256": "d34302bb7e3726305040d58c1d884411e9dc9ce45e041dc2cd07b5fbebe6a63b",
-  "source_han_characters": 14980,
-  "pages": 24,
-  "pdf_bytes": 840781,
+  "source_sha256": "83d3965cba011eeaebe8f1919af23a1e85e12b67a42e0c8e5b8e65df6ec4ea32",
+  "pdf_sha256": "305e3f62cf353437eb7e361ddef4aefba4d1ec3723f73c7de80019611a22aae4",
+  "builder_sha256": "b760792349aa60a8bb48cabf6ceba82909d15b68de1b58f124d84e3b52e21eb2",
+  "source_han_characters": 14702,
+  "pages": 23,
+  "pdf_bytes": 838114,
   "visual_qa": {
     "renderer": "Poppler pdftoppm",
     "dpi": 100,
@@ -36,24 +36,22 @@
       20,
       21,
       22,
-      23,
-      24
+      23
     ],
-    "preview_directory": ".local/report-final-20261213/",
-    "contact_sheet": ".local/report-final-20261213/contact-sheet.png",
+    "preview_directory": ".local/report-t045/",
+    "contact_sheet": ".local/report-t045/review-contact.jpg",
     "issues_remaining": [],
     "fixes": [
-      "removed the forced PageBreak at the start of screenshot_flowables",
-      "set the first screenshot height cap to 360 points and other screenshots to 420 points so the first screenshot follows the final E2E paragraph without leaving a mostly blank page",
-      "kept one full-width screenshot per page for legibility",
-      "added a compact core data dictionary table without exceeding the 1.5万字 upper bound",
-      "verified the reflowed screenshot pages and the final references page"
+      "Applied minimal expression and technical-scope edits while preserving evidence limits.",
+      "Rebuilt after updating regression and browser verification counts.",
+      "Shortened the displayed STAC URL while preserving its link so references fit on the final page.",
+      "Checked the data dictionary, snapshot timing and per-cell uniqueness against schema and service code. Kept long field names intact in the table."
     ],
-    "latest_revision_check": "All 24 pages were reviewed through the contact sheet; pages 1 and 9 were additionally opened at full resolution to confirm the cover identity fields and the core data dictionary table."
+    "latest_revision_check": "All 23 rendered pages were reviewed through the contact sheet; pages 1, 9 and 23 were additionally reviewed at full resolution."
   },
   "content_checks": {
     "outline_entries": 17,
-    "hyperlinks": 47,
+    "hyperlinks": 50,
     "no_unresolved_runtime_placeholders": true,
     "no_raw_mermaid_in_pdf": true,
     "personal_fields_pending": true,
@@ -61,13 +59,14 @@
   },
   "figures": {
     "vector_architecture": 1,
+    "vector_data_flow": 1,
     "vector_core_entity_relationships": 1,
     "actual_application_screenshots": 3
   },
   "limitations": [
-    "student name and number are present; class and supervisor remain explicitly for the submitter to fill",
-    "PDF is a rendered companion; Markdown remains the editable source",
-    "the final empty-named-volume E2E is now documented, but T-005 Tag and T-006 recording remain delivery tasks"
+    "Class and supervisor fields remain for the submitter.",
+    "The operation video remains a separate course deliverable.",
+    "The submitter should confirm the course instructor’s interpretation of the stated AI-generation rule."
   ],
-  "text_hash_normalization": "UTF-8 text with LF line endings; PDF and source data checksums use original bytes"
+  "text_hash_normalization": "UTF-8 text with LF line endings; PDF checksum uses original bytes"
 }
