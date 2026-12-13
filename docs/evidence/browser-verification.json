@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-07T02:29:46.969Z",
+  "captured_at": "2026-12-13T12:20:47.274Z",
   "expected": {
     "latest_date": "2026-01-07",
     "observation_count": "190819",
@@ -9,6 +9,13 @@
     {
       "workflow": "login_and_real_dashboard",
       "passed": true
+    },
+    {
+      "route": "dashboard",
+      "heading": [
+        "海域总览"
+      ],
+      "horizontal_overflow": false
     },
     {
       "route": "observations",

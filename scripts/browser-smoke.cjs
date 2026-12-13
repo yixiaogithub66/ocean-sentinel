@@ -34,6 +34,7 @@ fs.mkdirSync(output, {recursive:true});
   await page.screenshot({path:path.join(output,'01-dashboard.png'),fullPage:true});
   assert((await page.locator('body').innerText()).includes(expectedLatestDate));
   evidence.checks.push({workflow:'login_and_real_dashboard',passed:true});
+  evidence.checks.push({route:'dashboard',heading:await page.locator('h1').allTextContents(),horizontal_overflow:await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth+2)});
   const routes = ['observations','alerts','forecasts','ai','sources','admin'];
   for (const [index, route] of routes.entries()) {
     await page.goto(`${baseUrl}/${route}`, {waitUntil:'networkidle'});

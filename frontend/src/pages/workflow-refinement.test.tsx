@@ -158,6 +158,7 @@ describe("AI query recovery and request lifecycle", () => {
     );
     expect(await screen.findByText("合成结果海域")).toBeInTheDocument();
     expect(screen.getByText("查询已完成，返回 1 行。")).toBeInTheDocument();
+    expect(screen.getByText(/1 行 · 耗时 3 ms · 手动 SQL/)).toBeInTheDocument();
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "执行安全查询" }),

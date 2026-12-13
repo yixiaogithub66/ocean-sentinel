@@ -291,7 +291,7 @@ export default function AIPage() {
               title="分析结果"
               subtitle={
                 result
-                  ? `${result.row_count} 行 · 耗时 ${number(result.elapsed_ms, 0)} ms · ${result.provider === "manual" ? "手动 SQL" : result.model}`
+                  ? `${result.row_count} 行 · 耗时 ${number(result.elapsed_ms, 0)} ms · ${result.provider === "manual" ? "手动 SQL" : (result.model ?? "模型名称未知")}`
                   : "查询后显示实际数据与可检查的 SQL"
               }
               action={

@@ -334,7 +334,7 @@ export interface QueryResult {
   elapsed_ms: number;
   explanation: string;
   provider: string;
-  model: string;
+  model: string | null;
   truncated: boolean;
 }
 export type GenericRow = Record<string, unknown>;

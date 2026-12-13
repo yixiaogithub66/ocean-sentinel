@@ -140,7 +140,7 @@ def test_import_and_forecast_invalid_requests(client, auth_headers, synthetic_da
 def test_import_submission_creates_persisted_worker_job(client, auth_headers, db_session):
     from app.models import ImportRun, WorkerJob
 
-    request = {"start_date": "2001-01-01", "end_date": "2001-01-02", "stride": 8}
+    request = {"start_date": "2023-01-01", "end_date": "2025-12-31", "stride": 8}
     response = client.post("/api/v1/data/import", headers=auth_headers["admin"], json=request)
     assert response.status_code == 202
     body = response.json()
@@ -148,6 +148,9 @@ def test_import_submission_creates_persisted_worker_job(client, auth_headers, db
     run = db_session.get(ImportRun, body["id"])
     assert job is not None and job.status == "queued"
     assert run is not None and run.status == "pending" and run.job_id == job.id
+    assert run.start_date.isoformat() == request["start_date"]
+    assert run.end_date.isoformat() == request["end_date"]
+    assert (run.end_date - run.start_date).days + 1 == 1096
     status_response = client.get(f"/api/v1/data/jobs/{job.id}", headers=auth_headers["viewer"])
     assert status_response.status_code == 200
     assert status_response.json()["status"] == "queued"

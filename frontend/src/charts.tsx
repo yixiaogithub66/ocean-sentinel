@@ -92,13 +92,57 @@ const axis = {
   axisLabel: { color: palette.muted, fontSize: 12 },
   splitLine: { lineStyle: { color: palette.grid, type: "dashed" } },
 };
+type DailyTrendPoint = {
+  date: string;
+  sst: number | null;
+  anomaly: number | null;
+};
+
+export function fillDailyTrendGaps(
+  data: Dashboard["trend"],
+  startDate?: string,
+  endDate?: string,
+): DailyTrendPoint[] {
+  if (!data.length) return [];
+
+  const sorted = [...data].sort((left, right) =>
+    left.date.localeCompare(right.date),
+  );
+  const pointsByDate = new Map(sorted.map((point) => [point.date, point]));
+  const firstDate = startDate ?? sorted[0].date;
+  const lastDate = endDate ?? sorted[sorted.length - 1].date;
+  const current = new Date(`${firstDate}T00:00:00Z`);
+  const dailyPoints: DailyTrendPoint[] = [];
+
+  while (current.toISOString().slice(0, 10) <= lastDate) {
+    const date = current.toISOString().slice(0, 10);
+    const point = pointsByDate.get(date);
+    dailyPoints.push({
+      date,
+      sst: point?.sst ?? null,
+      anomaly: point?.anomaly ?? null,
+    });
+    current.setUTCDate(current.getUTCDate() + 1);
+  }
+
+  return dailyPoints;
+}
+
 export function TrendChart({
   data,
   height = 270,
+  startDate,
+  endDate,
 }: {
   data: Dashboard["trend"];
   height?: number;
+  startDate?: string;
+  endDate?: string;
 }) {
+  const dailyData = useMemo(
+    () => fillDailyTrendGaps(data, startDate, endDate),
+    [data, startDate, endDate],
+  );
   const option = useMemo<EChartsCoreOption>(
     () => ({
       animation: false,
@@ -120,7 +164,7 @@ export function TrendChart({
         ...axis,
         type: "category",
         boundaryGap: false,
-        data: data.map((x) => x.date),
+        data: dailyData.map((x) => x.date),
         axisLabel: {
           ...axis.axisLabel,
           formatter: (value: string) => value.slice(5),
@@ -152,7 +196,7 @@ export function TrendChart({
           symbol: "none",
           lineStyle: { width: 2.5 },
           connectNulls: false,
-          data: data.map((x) => x.sst),
+          data: dailyData.map((x) => x.sst),
           areaStyle: { color: "#087f8c10" },
         },
         {
@@ -162,11 +206,11 @@ export function TrendChart({
           yAxisIndex: 1,
           lineStyle: { width: 1.6, type: "dashed" },
           connectNulls: false,
-          data: data.map((x) => x.anomaly),
+          data: dailyData.map((x) => x.anomaly),
         },
       ],
     }),
-    [data],
+    [dailyData],
   );
   if (!data.length)
     return (

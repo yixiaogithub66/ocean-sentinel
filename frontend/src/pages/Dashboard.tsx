@@ -25,6 +25,16 @@ import {
 } from "../components";
 import { CellMap, TrendChart } from "../charts";
 import SpatialFilterForm from "../SpatialFilter";
+
+function trendWindowStart(
+  latestDate: string | null | undefined,
+): string | undefined {
+  if (!latestDate) return undefined;
+  const start = new Date(`${latestDate}T00:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - 89);
+  return start.toISOString().slice(0, 10);
+}
+
 export default function DashboardPage() {
   const [area, setArea] = useState("");
   const [spatialFilter, setSpatialFilter] = useState<SpatialFilter | null>(
@@ -48,6 +58,7 @@ export default function DashboardPage() {
       ),
   });
   const data = query.isError ? undefined : query.data;
+  const trendStart = trendWindowStart(data?.latest_date);
   const age = data?.latest_date
     ? Math.max(
         0,
@@ -222,10 +233,14 @@ export default function DashboardPage() {
         <div className="overview-bottom">
           <Panel
             title="海温变化趋势"
-            subtitle={`${data?.trend[0]?.date ?? "—"} 至 ${data?.trend.at(-1)?.date ?? "—"} · 最近 90 日范围内的日均海温`}
+            subtitle={`${trendStart ?? "—"} 至 ${data?.latest_date ?? "—"} · 最近 90 日范围内的日均海温`}
             action={<span className="legend-label">日尺度 / °C</span>}
           >
-            <TrendChart data={data?.trend ?? []} />
+            <TrendChart
+              data={data?.trend ?? []}
+              startDate={trendStart}
+              endDate={data?.latest_date ?? undefined}
+            />
           </Panel>
           <Panel
             title="最近异常"

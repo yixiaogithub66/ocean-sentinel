@@ -35,7 +35,7 @@ Base `/api/v1`. Dates ISO strings. Auth `Authorization: Bearer <token>`. Failure
 
 ## AI SQL (lead-owned routes/service)
 - `GET /ai/status` -> `{configured,provider,model,allowed_views,max_rows}`.
-- `POST /ai/query` analyst/admin `{question:string,sql?:string}` -> `{id,question,sql,columns,rows,row_count,elapsed_ms,explanation,provider,model,truncated}`. When sql supplied, run through identical safety checks; label provider `manual`. With no API key, natural-language mode returns honest 503 and manual safe SQL remains available.
+- `POST /ai/query` analyst/admin `{question:string,sql?:string}` -> `{id,question,sql,columns,rows,row_count,elapsed_ms,explanation,provider,model:string|null,truncated}`. When sql supplied, run through identical safety checks; label provider `manual` and return `model:null`. With no API key, natural-language mode returns honest 503 and manual safe SQL remains available.
 - `GET /ai/history` -> paginated query logs (own records, admin all), excluding secrets.
 - `GET /ai/schema` -> documented safe view schemas and example questions.
 
