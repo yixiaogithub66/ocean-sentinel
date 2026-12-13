@@ -337,4 +337,366 @@ INSERT INTO alert_rules (name, metric, operator, threshold, severity, is_active)
 
 UPDATE alembic_version SET version_num='c10a760994ab' WHERE alembic_version.version_num = '8c71e90ca4bf';
 
+-- Running upgrade c10a760994ab -> a8d4c2e6f1b3
+
+CREATE TABLE worker_jobs (
+    id BIGSERIAL NOT NULL,
+    job_type VARCHAR(32) NOT NULL,
+    status VARCHAR(16) DEFAULT 'queued' NOT NULL,
+    idempotency_key VARCHAR(200) NOT NULL,
+    lease_owner VARCHAR(200),
+    lease_expires_at TIMESTAMP WITH TIME ZONE,
+    heartbeat_at TIMESTAMP WITH TIME ZONE,
+    attempt_count INTEGER DEFAULT '0' NOT NULL,
+    max_attempts INTEGER DEFAULT '3' NOT NULL,
+    payload JSONB DEFAULT '{}'::jsonb NOT NULL,
+    error_message TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    finished_at TIMESTAMP WITH TIME ZONE,
+    CONSTRAINT pk_worker_jobs PRIMARY KEY (id),
+    CONSTRAINT ck_worker_jobs_ck_worker_jobs_valid_job_type CHECK (job_type IN ('import','forecast','forecast_eval','climatology_import')),
+    CONSTRAINT ck_worker_jobs_ck_worker_jobs_valid_status CHECK (status IN ('queued','running','retrying','completed','failed')),
+    CONSTRAINT ck_worker_jobs_ck_worker_jobs_valid_attempts CHECK (attempt_count >= 0 AND max_attempts >= 1 AND attempt_count <= max_attempts),
+    CONSTRAINT uq_worker_jobs_idempotency_key UNIQUE (idempotency_key)
+);
+
+CREATE INDEX ix_worker_jobs_claim ON worker_jobs (status, created_at) WHERE status IN ('queued','running','retrying');
+
+CREATE UNIQUE INDEX uq_worker_jobs_active_import ON worker_jobs (job_type) WHERE job_type = 'import' AND status IN ('queued','running','retrying');
+
+CREATE TABLE worker_job_items (
+    id BIGSERIAL NOT NULL,
+    job_id BIGINT NOT NULL,
+    item_key VARCHAR(200) NOT NULL,
+    status VARCHAR(16) DEFAULT 'queued' NOT NULL,
+    attempt_count INTEGER DEFAULT '0' NOT NULL,
+    started_at TIMESTAMP WITH TIME ZONE,
+    finished_at TIMESTAMP WITH TIME ZONE,
+    error_message TEXT,
+    CONSTRAINT pk_worker_job_items PRIMARY KEY (id),
+    CONSTRAINT ck_worker_job_items_ck_worker_job_items_valid_status CHECK (status IN ('queued','running','retrying','completed','failed')),
+    CONSTRAINT ck_worker_job_items_ck_worker_job_items_nonnegative_attempts CHECK (attempt_count >= 0),
+    CONSTRAINT fk_worker_job_items_job_id_worker_jobs FOREIGN KEY(job_id) REFERENCES worker_jobs (id) ON DELETE CASCADE,
+    CONSTRAINT uq_worker_job_items_job_key UNIQUE (job_id, item_key)
+);
+
+CREATE INDEX ix_worker_job_items_job_status ON worker_job_items (job_id, status);
+
+ALTER TABLE import_runs ADD COLUMN job_id BIGINT;
+
+ALTER TABLE import_runs ADD CONSTRAINT fk_import_runs_job_id_worker_jobs FOREIGN KEY(job_id) REFERENCES worker_jobs (id) ON DELETE SET NULL;
+
+CREATE INDEX ix_import_runs_job_id ON import_runs (job_id);
+
+ALTER TABLE forecast_runs ADD COLUMN job_id BIGINT;
+
+ALTER TABLE forecast_runs ADD CONSTRAINT fk_forecast_runs_job_id_worker_jobs FOREIGN KEY(job_id) REFERENCES worker_jobs (id) ON DELETE SET NULL;
+
+CREATE INDEX ix_forecast_runs_job_id ON forecast_runs (job_id);
+
+UPDATE alembic_version SET version_num='a8d4c2e6f1b3' WHERE alembic_version.version_num = 'c10a760994ab';
+
+-- Running upgrade a8d4c2e6f1b3 -> b9f1c3d4e2a7
+
+ALTER TABLE import_runs ADD COLUMN data_maturity VARCHAR(16) DEFAULT 'final' NOT NULL;
+
+ALTER TABLE import_runs ADD CONSTRAINT ck_import_runs_valid_data_maturity CHECK (data_maturity IN ('preliminary','final'));
+
+CREATE TABLE ingestion_watermarks (
+    id SERIAL NOT NULL,
+    source_id INTEGER NOT NULL,
+    latest_complete_date DATE,
+    last_attempted_date DATE,
+    last_success_at TIMESTAMP WITH TIME ZONE,
+    last_error TEXT,
+    revision_count INTEGER DEFAULT '0' NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    CONSTRAINT pk_ingestion_watermarks PRIMARY KEY (id),
+    CONSTRAINT ck_ingestion_watermarks_ck_ingestion_watermarks_plausib_df76 CHECK (latest_complete_date IS NULL OR latest_complete_date >= DATE '1981-09-01'),
+    CONSTRAINT fk_ingestion_watermarks_source_id_data_sources FOREIGN KEY(source_id) REFERENCES data_sources (id) ON DELETE RESTRICT
+);
+
+CREATE UNIQUE INDEX ix_ingestion_watermarks_source ON ingestion_watermarks (source_id);
+
+DO $$
+        BEGIN
+          IF EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conrelid = 'worker_jobs'::regclass
+              AND conname = 'ck_worker_jobs_valid_job_type'
+          ) THEN
+            ALTER TABLE worker_jobs
+              DROP CONSTRAINT ck_worker_jobs_valid_job_type;
+          END IF;
+          IF EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conrelid = 'worker_jobs'::regclass
+              AND conname = 'ck_worker_jobs_ck_worker_jobs_valid_job_type'
+          ) THEN
+            ALTER TABLE worker_jobs
+              DROP CONSTRAINT ck_worker_jobs_ck_worker_jobs_valid_job_type;
+          END IF;
+        END $$;;
+
+ALTER TABLE worker_jobs ADD CONSTRAINT ck_worker_jobs_valid_job_type CHECK (job_type IN ('import','incremental_sync','forecast','forecast_eval','climatology_import'));
+
+DROP INDEX uq_worker_jobs_active_import;
+
+CREATE UNIQUE INDEX uq_worker_jobs_active_import ON worker_jobs (job_type) WHERE job_type IN ('import','incremental_sync') AND status IN ('queued','running','retrying');
+
+INSERT INTO ingestion_watermarks (source_id)
+        SELECT id FROM data_sources WHERE code = 'noaa-oisst-v2.1-final'
+        ON CONFLICT (source_id) DO NOTHING;
+
+UPDATE alembic_version SET version_num='b9f1c3d4e2a7' WHERE alembic_version.version_num = 'a8d4c2e6f1b3';
+
+-- Running upgrade b9f1c3d4e2a7 -> c0a1b2c3d4e5
+
+DO $$
+        BEGIN
+          IF EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conname = 'ck_import_runs_ck_import_runs_valid_data_maturity'
+          ) THEN
+            ALTER TABLE import_runs
+              RENAME CONSTRAINT ck_import_runs_ck_import_runs_valid_data_maturity
+              TO ck_import_runs_valid_data_maturity;
+          END IF;
+          IF EXISTS (
+            SELECT 1 FROM pg_constraint
+            WHERE conname = 'ck_worker_jobs_ck_worker_jobs_valid_job_type'
+          ) THEN
+            ALTER TABLE worker_jobs
+              RENAME CONSTRAINT ck_worker_jobs_ck_worker_jobs_valid_job_type
+              TO ck_worker_jobs_valid_job_type;
+          END IF;
+        END $$;;
+
+UPDATE alembic_version SET version_num='c0a1b2c3d4e5' WHERE alembic_version.version_num = 'b9f1c3d4e2a7';
+
+-- Running upgrade c0a1b2c3d4e5 -> d1a2b3c4e5f6
+
+CREATE TABLE forecast_eval_runs (
+    id SERIAL NOT NULL,
+    job_id BIGINT,
+    status VARCHAR(16) DEFAULT 'pending' NOT NULL,
+    horizon INTEGER DEFAULT '3' NOT NULL,
+    requested_points INTEGER DEFAULT '0' NOT NULL,
+    completed_points INTEGER DEFAULT '0' NOT NULL,
+    failed_points INTEGER DEFAULT '0' NOT NULL,
+    summary JSONB DEFAULT '{}'::jsonb NOT NULL,
+    parameters JSONB DEFAULT '{}'::jsonb NOT NULL,
+    error_message TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    finished_at TIMESTAMP WITH TIME ZONE,
+    CONSTRAINT pk_forecast_eval_runs PRIMARY KEY (id),
+    CONSTRAINT ck_forecast_eval_runs_valid_status CHECK (status IN ('pending','running','completed','failed')),
+    CONSTRAINT ck_forecast_eval_runs_valid_horizon CHECK (horizon BETWEEN 1 AND 3),
+    CONSTRAINT ck_forecast_eval_runs_nonnegative_counts CHECK (requested_points >= 0 AND completed_points >= 0 AND failed_points >= 0),
+    CONSTRAINT fk_forecast_eval_runs_job_id_worker_jobs FOREIGN KEY(job_id) REFERENCES worker_jobs (id) ON DELETE SET NULL
+);
+
+CREATE INDEX ix_forecast_eval_runs_job_id ON forecast_eval_runs (job_id);
+
+CREATE INDEX ix_forecast_eval_runs_status_created ON forecast_eval_runs (status, created_at);
+
+CREATE TABLE forecast_cell_metrics (
+    id BIGSERIAL NOT NULL,
+    eval_run_id INTEGER NOT NULL,
+    point_id INTEGER NOT NULL,
+    status VARCHAR(16) DEFAULT 'pending' NOT NULL,
+    selected_model VARCHAR(100),
+    trained_until DATE,
+    test_origin_count INTEGER DEFAULT '0' NOT NULL,
+    selected_mae FLOAT,
+    baseline_mae FLOAT,
+    model_mae FLOAT,
+    skill FLOAT,
+    metrics JSONB DEFAULT '{}'::jsonb NOT NULL,
+    error_message TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    CONSTRAINT pk_forecast_cell_metrics PRIMARY KEY (id),
+    CONSTRAINT ck_forecast_cell_metrics_valid_status CHECK (status IN ('pending','running','completed','failed')),
+    CONSTRAINT ck_forecast_cell_metrics_nonnegative_origins CHECK (test_origin_count >= 0),
+    CONSTRAINT fk_forecast_cell_metrics_eval_run_id_forecast_eval_runs FOREIGN KEY(eval_run_id) REFERENCES forecast_eval_runs (id) ON DELETE CASCADE,
+    CONSTRAINT fk_forecast_cell_metrics_point_id_monitoring_points FOREIGN KEY(point_id) REFERENCES monitoring_points (id) ON DELETE RESTRICT,
+    CONSTRAINT uq_forecast_cell_metrics_run_point UNIQUE (eval_run_id, point_id)
+);
+
+CREATE INDEX ix_forecast_cell_metrics_run_status ON forecast_cell_metrics (eval_run_id, status);
+
+CREATE INDEX ix_forecast_cell_metrics_point ON forecast_cell_metrics (point_id);
+
+CREATE VIEW public.v_forecast_grid_summary WITH (security_barrier=true) AS
+        SELECT e.id AS eval_run_id, p.id AS point_id, p.name AS point_name,
+               p.code AS point_code, p.latitude, p.longitude,
+               a.id AS area_id, a.name AS area_name,
+               e.status AS run_status, e.horizon, e.created_at AS run_created_at,
+               e.finished_at AS run_finished_at,
+               m.status AS cell_status, m.selected_model, m.trained_until,
+               m.test_origin_count, m.selected_mae, m.baseline_mae,
+               m.model_mae, m.skill, m.metrics, m.error_message
+        FROM public.forecast_cell_metrics m
+        JOIN public.forecast_eval_runs e ON e.id = m.eval_run_id
+        JOIN public.monitoring_points p ON p.id = m.point_id
+        JOIN public.sea_areas a ON a.id = p.area_id;
+
+UPDATE alembic_version SET version_num='d1a2b3c4e5f6' WHERE alembic_version.version_num = 'c0a1b2c3d4e5';
+
+-- Running upgrade d1a2b3c4e5f6 -> e2b3c4d5f6a7
+
+ALTER TABLE forecast_runs ADD COLUMN eval_run_id INTEGER;
+
+UPDATE forecast_runs AS r
+        SET eval_run_id = e.id
+        FROM forecast_eval_runs AS e
+        WHERE r.job_id = e.job_id;
+
+ALTER TABLE forecast_runs ADD CONSTRAINT fk_forecast_runs_eval_run_id_forecast_eval_runs FOREIGN KEY(eval_run_id) REFERENCES forecast_eval_runs (id) ON DELETE CASCADE;
+
+CREATE INDEX ix_forecast_runs_eval_run_id ON forecast_runs (eval_run_id);
+
+ALTER TABLE forecast_runs ADD CONSTRAINT uq_forecast_runs_eval_point UNIQUE (eval_run_id, point_id);
+
+CREATE INDEX ix_forecast_eval_runs_created_at ON forecast_eval_runs (created_at);
+
+ALTER TABLE forecast_eval_runs ADD CONSTRAINT ck_forecast_eval_runs_ck_forecast_eval_runs_terminal_counts CHECK (completed_points + failed_points <= requested_points);
+
+UPDATE alembic_version SET version_num='e2b3c4d5f6a7' WHERE alembic_version.version_num = 'd1a2b3c4e5f6';
+
+-- Running upgrade e2b3c4d5f6a7 -> f3c4d5e6a7b8
+
+CREATE TABLE climatology_baselines (
+    id SERIAL NOT NULL,
+    source_id INTEGER NOT NULL,
+    name VARCHAR(200) NOT NULL,
+    source_url TEXT NOT NULL,
+    sha256 VARCHAR(64) NOT NULL,
+    baseline_years INTEGER NOT NULL,
+    point_count INTEGER NOT NULL,
+    day_count INTEGER NOT NULL,
+    row_count INTEGER NOT NULL,
+    is_standard_30y BOOLEAN DEFAULT false NOT NULL,
+    imported_by INTEGER,
+    imported_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    CONSTRAINT pk_climatology_baselines PRIMARY KEY (id),
+    CONSTRAINT ck_climatology_baselines_valid_baseline_years CHECK (baseline_years BETWEEN 1 AND 100),
+    CONSTRAINT ck_climatology_baselines_valid_shape CHECK (point_count > 0 AND day_count BETWEEN 1 AND 366 AND row_count > 0),
+    CONSTRAINT ck_climatology_baselines_row_count_matches_shape CHECK (row_count = point_count * day_count),
+    CONSTRAINT ck_climatology_baselines_standard_requires_30y CHECK (NOT is_standard_30y OR baseline_years >= 30),
+    CONSTRAINT fk_climatology_baselines_source_id_data_sources FOREIGN KEY(source_id) REFERENCES data_sources (id) ON DELETE RESTRICT,
+    CONSTRAINT fk_climatology_baselines_imported_by_users FOREIGN KEY(imported_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT uq_climatology_baselines_sha256 UNIQUE (sha256)
+);
+
+CREATE INDEX ix_climatology_baselines_imported ON climatology_baselines (imported_at);
+
+CREATE TABLE climatology_daily_stats (
+    id BIGSERIAL NOT NULL,
+    baseline_id INTEGER NOT NULL,
+    point_id INTEGER NOT NULL,
+    day_of_year INTEGER NOT NULL,
+    mean_sst FLOAT NOT NULL,
+    p90_sst FLOAT NOT NULL,
+    baseline_years INTEGER NOT NULL,
+    CONSTRAINT pk_climatology_daily_stats PRIMARY KEY (id),
+    CONSTRAINT ck_climatology_daily_stats_valid_day_of_year CHECK (day_of_year BETWEEN 1 AND 366),
+    CONSTRAINT ck_climatology_daily_stats_plausible_temperature CHECK (mean_sst BETWEEN -5 AND 45 AND p90_sst BETWEEN -5 AND 45),
+    CONSTRAINT ck_climatology_daily_stats_ordered_percentile CHECK (p90_sst >= mean_sst),
+    CONSTRAINT ck_climatology_daily_stats_valid_baseline_years CHECK (baseline_years BETWEEN 1 AND 100),
+    CONSTRAINT fk_climatology_daily_stats_baseline_id_climatology_baselines FOREIGN KEY(baseline_id) REFERENCES climatology_baselines (id) ON DELETE CASCADE,
+    CONSTRAINT fk_climatology_daily_stats_point_id_monitoring_points FOREIGN KEY(point_id) REFERENCES monitoring_points (id) ON DELETE RESTRICT,
+    CONSTRAINT uq_climatology_daily_stats_point_day UNIQUE (baseline_id, point_id, day_of_year)
+);
+
+CREATE INDEX ix_climatology_daily_stats_point_day ON climatology_daily_stats (point_id, day_of_year);
+
+CREATE INDEX ix_climatology_daily_stats_baseline ON climatology_daily_stats (baseline_id);
+
+CREATE TABLE mhw_events (
+    id BIGSERIAL NOT NULL,
+    baseline_id INTEGER NOT NULL,
+    point_id INTEGER NOT NULL,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    duration_days INTEGER NOT NULL,
+    exceedance_days INTEGER NOT NULL,
+    mean_intensity FLOAT NOT NULL,
+    max_intensity FLOAT NOT NULL,
+    cumulative_intensity FLOAT NOT NULL,
+    peak_date DATE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL,
+    CONSTRAINT pk_mhw_events PRIMARY KEY (id),
+    CONSTRAINT ck_mhw_events_minimum_duration CHECK (duration_days >= 5),
+    CONSTRAINT ck_mhw_events_valid_exceedance_days CHECK (exceedance_days >= 5 AND exceedance_days <= duration_days),
+    CONSTRAINT ck_mhw_events_ordered_dates CHECK (end_date >= start_date),
+    CONSTRAINT ck_mhw_events_peak_inside_event CHECK (peak_date BETWEEN start_date AND end_date),
+    CONSTRAINT fk_mhw_events_baseline_id_climatology_baselines FOREIGN KEY(baseline_id) REFERENCES climatology_baselines (id) ON DELETE CASCADE,
+    CONSTRAINT fk_mhw_events_point_id_monitoring_points FOREIGN KEY(point_id) REFERENCES monitoring_points (id) ON DELETE RESTRICT,
+    CONSTRAINT uq_mhw_events_baseline_point_start UNIQUE (baseline_id, point_id, start_date)
+);
+
+CREATE INDEX ix_mhw_events_point_start ON mhw_events (point_id, start_date);
+
+CREATE INDEX ix_mhw_events_start ON mhw_events (start_date);
+
+CREATE VIEW public.v_mhw_events WITH (security_barrier=true) AS
+        SELECT e.id AS event_id, e.point_id, p.name AS point_name, p.code AS point_code,
+               p.latitude, p.longitude, a.id AS area_id, a.name AS area_name,
+               e.start_date, e.end_date, e.duration_days, e.exceedance_days,
+               e.mean_intensity, e.max_intensity, e.cumulative_intensity, e.peak_date,
+               e.baseline_id, b.baseline_years, b.sha256 AS baseline_sha256,
+               'standard_30y' AS climatology_status,
+               'Hobday event: SST > daily p90; >=5 exceedance days; <=2-day bridge' AS method,
+               'NOAA gridded analysis cells; not physical stations' AS dataset_kind
+        FROM public.mhw_events e
+        JOIN public.climatology_baselines b ON b.id = e.baseline_id
+        JOIN public.monitoring_points p ON p.id = e.point_id
+        JOIN public.sea_areas a ON a.id = p.area_id
+        WHERE b.is_standard_30y AND p.kind = 'analysis_cell';
+
+UPDATE alembic_version SET version_num='f3c4d5e6a7b8' WHERE alembic_version.version_num = 'e2b3c4d5f6a7';
+
+-- Running upgrade f3c4d5e6a7b8 -> g4d5e6f7a8b9
+
+CREATE FUNCTION public.ocean_haversine_km(
+            lat1 double precision,
+            lon1 double precision,
+            lat2 double precision,
+            lon2 double precision
+        ) RETURNS double precision
+        LANGUAGE sql
+        IMMUTABLE
+        STRICT
+        PARALLEL SAFE
+        AS $$
+            SELECT 2.0 * 6371.0088 * asin(
+                least(
+                    1.0::double precision,
+                    sqrt(
+                        power(sin(radians(lat2 - lat1) / 2.0), 2)
+                        + cos(radians(lat1)) * cos(radians(lat2))
+                        * power(sin(radians(lon2 - lon1) / 2.0), 2)
+                    )
+                )
+            )
+        $$;
+
+DO $$
+        BEGIN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ocean_app') THEN
+                GRANT EXECUTE ON FUNCTION public.ocean_haversine_km(
+                    double precision, double precision, double precision, double precision
+                ) TO ocean_app;
+            END IF;
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ocean_reader') THEN
+                GRANT EXECUTE ON FUNCTION public.ocean_haversine_km(
+                    double precision, double precision, double precision, double precision
+                ) TO ocean_reader;
+            END IF;
+        END
+        $$;
+
+UPDATE alembic_version SET version_num='g4d5e6f7a8b9' WHERE alembic_version.version_num = 'f3c4d5e6a7b8';
+
 COMMIT;

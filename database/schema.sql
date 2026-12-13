@@ -2,8 +2,7 @@
 -- PostgreSQL database dump
 --
 
--- Dumped from database version 17.5
--- Dumped by pg_dump version 17.5
+
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -53,6 +52,26 @@ CREATE FUNCTION public.enforce_historical_point_coordinates() RETURNS trigger
           END IF;
           RETURN NEW;
         END;
+        $$;
+
+
+--
+-- Name: ocean_haversine_km(double precision, double precision, double precision, double precision); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ocean_haversine_km(lat1 double precision, lon1 double precision, lat2 double precision, lon2 double precision) RETURNS double precision
+    LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+    AS $$
+            SELECT 2.0 * 6371.0088 * asin(
+                least(
+                    1.0::double precision,
+                    sqrt(
+                        power(sin(radians(lat2 - lat1) / 2.0), 2)
+                        + cos(radians(lat1)) * cos(radians(lat2))
+                        * power(sin(radians(lon2 - lon1) / 2.0), 2)
+                    )
+                )
+            )
         $$;
 
 
@@ -188,6 +207,88 @@ ALTER SEQUENCE public.audit_logs_id_seq OWNED BY public.audit_logs.id;
 
 
 --
+-- Name: climatology_baselines; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.climatology_baselines (
+    id integer NOT NULL,
+    source_id integer NOT NULL,
+    name character varying(200) NOT NULL,
+    source_url text NOT NULL,
+    sha256 character varying(64) NOT NULL,
+    baseline_years integer NOT NULL,
+    point_count integer NOT NULL,
+    day_count integer NOT NULL,
+    row_count integer NOT NULL,
+    is_standard_30y boolean DEFAULT false NOT NULL,
+    imported_by integer,
+    imported_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ck_climatology_baselines_row_count_matches_shape CHECK ((row_count = (point_count * day_count))),
+    CONSTRAINT ck_climatology_baselines_standard_requires_30y CHECK (((NOT is_standard_30y) OR (baseline_years >= 30))),
+    CONSTRAINT ck_climatology_baselines_valid_baseline_years CHECK (((baseline_years >= 1) AND (baseline_years <= 100))),
+    CONSTRAINT ck_climatology_baselines_valid_shape CHECK (((point_count > 0) AND ((day_count >= 1) AND (day_count <= 366)) AND (row_count > 0)))
+);
+
+
+--
+-- Name: climatology_baselines_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.climatology_baselines_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: climatology_baselines_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.climatology_baselines_id_seq OWNED BY public.climatology_baselines.id;
+
+
+--
+-- Name: climatology_daily_stats; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.climatology_daily_stats (
+    id bigint NOT NULL,
+    baseline_id integer NOT NULL,
+    point_id integer NOT NULL,
+    day_of_year integer NOT NULL,
+    mean_sst double precision NOT NULL,
+    p90_sst double precision NOT NULL,
+    baseline_years integer NOT NULL,
+    CONSTRAINT ck_climatology_daily_stats_ordered_percentile CHECK ((p90_sst >= mean_sst)),
+    CONSTRAINT ck_climatology_daily_stats_plausible_temperature CHECK ((((mean_sst >= ('-5'::integer)::double precision) AND (mean_sst <= (45)::double precision)) AND ((p90_sst >= ('-5'::integer)::double precision) AND (p90_sst <= (45)::double precision)))),
+    CONSTRAINT ck_climatology_daily_stats_valid_baseline_years CHECK (((baseline_years >= 1) AND (baseline_years <= 100))),
+    CONSTRAINT ck_climatology_daily_stats_valid_day_of_year CHECK (((day_of_year >= 1) AND (day_of_year <= 366)))
+);
+
+
+--
+-- Name: climatology_daily_stats_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.climatology_daily_stats_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: climatology_daily_stats_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.climatology_daily_stats_id_seq OWNED BY public.climatology_daily_stats.id;
+
+
+--
 -- Name: data_sources; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -223,6 +324,93 @@ ALTER SEQUENCE public.data_sources_id_seq OWNED BY public.data_sources.id;
 
 
 --
+-- Name: forecast_cell_metrics; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.forecast_cell_metrics (
+    id bigint NOT NULL,
+    eval_run_id integer NOT NULL,
+    point_id integer NOT NULL,
+    status character varying(16) DEFAULT 'pending'::character varying NOT NULL,
+    selected_model character varying(100),
+    trained_until date,
+    test_origin_count integer DEFAULT 0 NOT NULL,
+    selected_mae double precision,
+    baseline_mae double precision,
+    model_mae double precision,
+    skill double precision,
+    metrics jsonb DEFAULT '{}'::jsonb NOT NULL,
+    error_message text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ck_forecast_cell_metrics_nonnegative_origins CHECK ((test_origin_count >= 0)),
+    CONSTRAINT ck_forecast_cell_metrics_valid_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'completed'::character varying, 'failed'::character varying])::text[])))
+);
+
+
+--
+-- Name: forecast_cell_metrics_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.forecast_cell_metrics_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: forecast_cell_metrics_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.forecast_cell_metrics_id_seq OWNED BY public.forecast_cell_metrics.id;
+
+
+--
+-- Name: forecast_eval_runs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.forecast_eval_runs (
+    id integer NOT NULL,
+    job_id bigint,
+    status character varying(16) DEFAULT 'pending'::character varying NOT NULL,
+    horizon integer DEFAULT 3 NOT NULL,
+    requested_points integer DEFAULT 0 NOT NULL,
+    completed_points integer DEFAULT 0 NOT NULL,
+    failed_points integer DEFAULT 0 NOT NULL,
+    summary jsonb DEFAULT '{}'::jsonb NOT NULL,
+    parameters jsonb DEFAULT '{}'::jsonb NOT NULL,
+    error_message text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    finished_at timestamp with time zone,
+    CONSTRAINT ck_forecast_eval_runs_ck_forecast_eval_runs_terminal_counts CHECK (((completed_points + failed_points) <= requested_points)),
+    CONSTRAINT ck_forecast_eval_runs_nonnegative_counts CHECK (((requested_points >= 0) AND (completed_points >= 0) AND (failed_points >= 0))),
+    CONSTRAINT ck_forecast_eval_runs_valid_horizon CHECK (((horizon >= 1) AND (horizon <= 3))),
+    CONSTRAINT ck_forecast_eval_runs_valid_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'completed'::character varying, 'failed'::character varying])::text[])))
+);
+
+
+--
+-- Name: forecast_eval_runs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.forecast_eval_runs_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: forecast_eval_runs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.forecast_eval_runs_id_seq OWNED BY public.forecast_eval_runs.id;
+
+
+--
 -- Name: forecast_runs; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -238,6 +426,8 @@ CREATE TABLE public.forecast_runs (
     error_message text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     finished_at timestamp with time zone,
+    job_id bigint,
+    eval_run_id integer,
     CONSTRAINT ck_forecast_runs_valid_horizon CHECK (((horizon >= 1) AND (horizon <= 3))),
     CONSTRAINT ck_forecast_runs_valid_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'completed'::character varying, 'failed'::character varying])::text[])))
 );
@@ -318,8 +508,11 @@ CREATE TABLE public.import_runs (
     records_skipped integer DEFAULT 0 NOT NULL,
     error_message text,
     provenance jsonb DEFAULT '{}'::jsonb NOT NULL,
+    job_id bigint,
+    data_maturity character varying(16) DEFAULT 'final'::character varying NOT NULL,
     CONSTRAINT ck_import_runs_nonnegative_counts CHECK (((records_imported >= 0) AND (records_skipped >= 0))),
     CONSTRAINT ck_import_runs_ordered_dates CHECK ((end_date >= start_date)),
+    CONSTRAINT ck_import_runs_valid_data_maturity CHECK (((data_maturity)::text = ANY ((ARRAY['preliminary'::character varying, 'final'::character varying])::text[]))),
     CONSTRAINT ck_import_runs_valid_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'completed'::character varying, 'failed'::character varying])::text[]))),
     CONSTRAINT ck_import_runs_valid_stride CHECK (((stride >= 1) AND (stride <= 80)))
 );
@@ -343,6 +536,86 @@ CREATE SEQUENCE public.import_runs_id_seq
 --
 
 ALTER SEQUENCE public.import_runs_id_seq OWNED BY public.import_runs.id;
+
+
+--
+-- Name: ingestion_watermarks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ingestion_watermarks (
+    id integer NOT NULL,
+    source_id integer NOT NULL,
+    latest_complete_date date,
+    last_attempted_date date,
+    last_success_at timestamp with time zone,
+    last_error text,
+    revision_count integer DEFAULT 0 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ck_ingestion_watermarks_ck_ingestion_watermarks_plausib_df76 CHECK (((latest_complete_date IS NULL) OR (latest_complete_date >= '1981-09-01'::date)))
+);
+
+
+--
+-- Name: ingestion_watermarks_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ingestion_watermarks_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ingestion_watermarks_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ingestion_watermarks_id_seq OWNED BY public.ingestion_watermarks.id;
+
+
+--
+-- Name: mhw_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mhw_events (
+    id bigint NOT NULL,
+    baseline_id integer NOT NULL,
+    point_id integer NOT NULL,
+    start_date date NOT NULL,
+    end_date date NOT NULL,
+    duration_days integer NOT NULL,
+    exceedance_days integer NOT NULL,
+    mean_intensity double precision NOT NULL,
+    max_intensity double precision NOT NULL,
+    cumulative_intensity double precision NOT NULL,
+    peak_date date NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ck_mhw_events_minimum_duration CHECK ((duration_days >= 5)),
+    CONSTRAINT ck_mhw_events_ordered_dates CHECK ((end_date >= start_date)),
+    CONSTRAINT ck_mhw_events_peak_inside_event CHECK (((peak_date >= start_date) AND (peak_date <= end_date))),
+    CONSTRAINT ck_mhw_events_valid_exceedance_days CHECK (((exceedance_days >= 5) AND (exceedance_days <= duration_days)))
+);
+
+
+--
+-- Name: mhw_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mhw_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mhw_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mhw_events_id_seq OWNED BY public.mhw_events.id;
 
 
 --
@@ -578,6 +851,39 @@ CREATE VIEW public.v_area_daily WITH (security_barrier='true') AS
 
 
 --
+-- Name: v_forecast_grid_summary; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.v_forecast_grid_summary WITH (security_barrier='true') AS
+ SELECT e.id AS eval_run_id,
+    p.id AS point_id,
+    p.name AS point_name,
+    p.code AS point_code,
+    p.latitude,
+    p.longitude,
+    a.id AS area_id,
+    a.name AS area_name,
+    e.status AS run_status,
+    e.horizon,
+    e.created_at AS run_created_at,
+    e.finished_at AS run_finished_at,
+    m.status AS cell_status,
+    m.selected_model,
+    m.trained_until,
+    m.test_origin_count,
+    m.selected_mae,
+    m.baseline_mae,
+    m.model_mae,
+    m.skill,
+    m.metrics,
+    m.error_message
+   FROM (((public.forecast_cell_metrics m
+     JOIN public.forecast_eval_runs e ON ((e.id = m.eval_run_id)))
+     JOIN public.monitoring_points p ON ((p.id = m.point_id)))
+     JOIN public.sea_areas a ON ((a.id = p.area_id)));
+
+
+--
 -- Name: v_forecasts; Type: VIEW; Schema: public; Owner: -
 --
 
@@ -655,6 +961,120 @@ CREATE VIEW public.v_latest_observations WITH (security_barrier='true') AS
 
 
 --
+-- Name: v_mhw_events; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.v_mhw_events WITH (security_barrier='true') AS
+ SELECT e.id AS event_id,
+    e.point_id,
+    p.name AS point_name,
+    p.code AS point_code,
+    p.latitude,
+    p.longitude,
+    a.id AS area_id,
+    a.name AS area_name,
+    e.start_date,
+    e.end_date,
+    e.duration_days,
+    e.exceedance_days,
+    e.mean_intensity,
+    e.max_intensity,
+    e.cumulative_intensity,
+    e.peak_date,
+    e.baseline_id,
+    b.baseline_years,
+    b.sha256 AS baseline_sha256,
+    'standard_30y'::text AS climatology_status,
+    'Hobday event: SST > daily p90; >=5 exceedance days; <=2-day bridge'::text AS method,
+    'NOAA gridded analysis cells; not physical stations'::text AS dataset_kind
+   FROM (((public.mhw_events e
+     JOIN public.climatology_baselines b ON ((b.id = e.baseline_id)))
+     JOIN public.monitoring_points p ON ((p.id = e.point_id)))
+     JOIN public.sea_areas a ON ((a.id = p.area_id)))
+  WHERE (b.is_standard_30y AND ((p.kind)::text = 'analysis_cell'::text));
+
+
+--
+-- Name: worker_job_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.worker_job_items (
+    id bigint NOT NULL,
+    job_id bigint NOT NULL,
+    item_key character varying(200) NOT NULL,
+    status character varying(16) DEFAULT 'queued'::character varying NOT NULL,
+    attempt_count integer DEFAULT 0 NOT NULL,
+    started_at timestamp with time zone,
+    finished_at timestamp with time zone,
+    error_message text,
+    CONSTRAINT ck_worker_job_items_ck_worker_job_items_nonnegative_attempts CHECK ((attempt_count >= 0)),
+    CONSTRAINT ck_worker_job_items_ck_worker_job_items_valid_status CHECK (((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'retrying'::character varying, 'completed'::character varying, 'failed'::character varying])::text[])))
+);
+
+
+--
+-- Name: worker_job_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.worker_job_items_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: worker_job_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.worker_job_items_id_seq OWNED BY public.worker_job_items.id;
+
+
+--
+-- Name: worker_jobs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.worker_jobs (
+    id bigint NOT NULL,
+    job_type character varying(32) NOT NULL,
+    status character varying(16) DEFAULT 'queued'::character varying NOT NULL,
+    idempotency_key character varying(200) NOT NULL,
+    lease_owner character varying(200),
+    lease_expires_at timestamp with time zone,
+    heartbeat_at timestamp with time zone,
+    attempt_count integer DEFAULT 0 NOT NULL,
+    max_attempts integer DEFAULT 3 NOT NULL,
+    payload jsonb DEFAULT '{}'::jsonb NOT NULL,
+    error_message text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    finished_at timestamp with time zone,
+    CONSTRAINT ck_worker_jobs_ck_worker_jobs_valid_attempts CHECK (((attempt_count >= 0) AND (max_attempts >= 1) AND (attempt_count <= max_attempts))),
+    CONSTRAINT ck_worker_jobs_ck_worker_jobs_valid_status CHECK (((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'retrying'::character varying, 'completed'::character varying, 'failed'::character varying])::text[]))),
+    CONSTRAINT ck_worker_jobs_valid_job_type CHECK (((job_type)::text = ANY ((ARRAY['import'::character varying, 'incremental_sync'::character varying, 'forecast'::character varying, 'forecast_eval'::character varying, 'climatology_import'::character varying])::text[])))
+);
+
+
+--
+-- Name: worker_jobs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.worker_jobs_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: worker_jobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.worker_jobs_id_seq OWNED BY public.worker_jobs.id;
+
+
+--
 -- Name: alert_rules id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -676,10 +1096,38 @@ ALTER TABLE ONLY public.audit_logs ALTER COLUMN id SET DEFAULT nextval('public.a
 
 
 --
+-- Name: climatology_baselines id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.climatology_baselines ALTER COLUMN id SET DEFAULT nextval('public.climatology_baselines_id_seq'::regclass);
+
+
+--
+-- Name: climatology_daily_stats id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.climatology_daily_stats ALTER COLUMN id SET DEFAULT nextval('public.climatology_daily_stats_id_seq'::regclass);
+
+
+--
 -- Name: data_sources id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.data_sources ALTER COLUMN id SET DEFAULT nextval('public.data_sources_id_seq'::regclass);
+
+
+--
+-- Name: forecast_cell_metrics id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forecast_cell_metrics ALTER COLUMN id SET DEFAULT nextval('public.forecast_cell_metrics_id_seq'::regclass);
+
+
+--
+-- Name: forecast_eval_runs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forecast_eval_runs ALTER COLUMN id SET DEFAULT nextval('public.forecast_eval_runs_id_seq'::regclass);
 
 
 --
@@ -701,6 +1149,20 @@ ALTER TABLE ONLY public.forecasts ALTER COLUMN id SET DEFAULT nextval('public.fo
 --
 
 ALTER TABLE ONLY public.import_runs ALTER COLUMN id SET DEFAULT nextval('public.import_runs_id_seq'::regclass);
+
+
+--
+-- Name: ingestion_watermarks id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ingestion_watermarks ALTER COLUMN id SET DEFAULT nextval('public.ingestion_watermarks_id_seq'::regclass);
+
+
+--
+-- Name: mhw_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mhw_events ALTER COLUMN id SET DEFAULT nextval('public.mhw_events_id_seq'::regclass);
 
 
 --
@@ -739,6 +1201,20 @@ ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_
 
 
 --
+-- Name: worker_job_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.worker_job_items ALTER COLUMN id SET DEFAULT nextval('public.worker_job_items_id_seq'::regclass);
+
+
+--
+-- Name: worker_jobs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.worker_jobs ALTER COLUMN id SET DEFAULT nextval('public.worker_jobs_id_seq'::regclass);
+
+
+--
 -- Name: alembic_version alembic_version_pkc; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -771,11 +1247,43 @@ ALTER TABLE ONLY public.audit_logs
 
 
 --
+-- Name: climatology_baselines pk_climatology_baselines; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.climatology_baselines
+    ADD CONSTRAINT pk_climatology_baselines PRIMARY KEY (id);
+
+
+--
+-- Name: climatology_daily_stats pk_climatology_daily_stats; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.climatology_daily_stats
+    ADD CONSTRAINT pk_climatology_daily_stats PRIMARY KEY (id);
+
+
+--
 -- Name: data_sources pk_data_sources; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.data_sources
     ADD CONSTRAINT pk_data_sources PRIMARY KEY (id);
+
+
+--
+-- Name: forecast_cell_metrics pk_forecast_cell_metrics; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forecast_cell_metrics
+    ADD CONSTRAINT pk_forecast_cell_metrics PRIMARY KEY (id);
+
+
+--
+-- Name: forecast_eval_runs pk_forecast_eval_runs; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forecast_eval_runs
+    ADD CONSTRAINT pk_forecast_eval_runs PRIMARY KEY (id);
 
 
 --
@@ -800,6 +1308,22 @@ ALTER TABLE ONLY public.forecasts
 
 ALTER TABLE ONLY public.import_runs
     ADD CONSTRAINT pk_import_runs PRIMARY KEY (id);
+
+
+--
+-- Name: ingestion_watermarks pk_ingestion_watermarks; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ingestion_watermarks
+    ADD CONSTRAINT pk_ingestion_watermarks PRIMARY KEY (id);
+
+
+--
+-- Name: mhw_events pk_mhw_events; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mhw_events
+    ADD CONSTRAINT pk_mhw_events PRIMARY KEY (id);
 
 
 --
@@ -843,6 +1367,22 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: worker_job_items pk_worker_job_items; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.worker_job_items
+    ADD CONSTRAINT pk_worker_job_items PRIMARY KEY (id);
+
+
+--
+-- Name: worker_jobs pk_worker_jobs; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.worker_jobs
+    ADD CONSTRAINT pk_worker_jobs PRIMARY KEY (id);
+
+
+--
 -- Name: alert_rules uq_alert_rule_name; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -859,11 +1399,35 @@ ALTER TABLE ONLY public.alerts
 
 
 --
+-- Name: climatology_baselines uq_climatology_baselines_sha256; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.climatology_baselines
+    ADD CONSTRAINT uq_climatology_baselines_sha256 UNIQUE (sha256);
+
+
+--
+-- Name: climatology_daily_stats uq_climatology_daily_stats_point_day; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.climatology_daily_stats
+    ADD CONSTRAINT uq_climatology_daily_stats_point_day UNIQUE (baseline_id, point_id, day_of_year);
+
+
+--
 -- Name: data_sources uq_data_sources_code; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.data_sources
     ADD CONSTRAINT uq_data_sources_code UNIQUE (code);
+
+
+--
+-- Name: forecast_cell_metrics uq_forecast_cell_metrics_run_point; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forecast_cell_metrics
+    ADD CONSTRAINT uq_forecast_cell_metrics_run_point UNIQUE (eval_run_id, point_id);
 
 
 --
@@ -880,6 +1444,22 @@ ALTER TABLE ONLY public.forecasts
 
 ALTER TABLE ONLY public.forecasts
     ADD CONSTRAINT uq_forecast_run_target UNIQUE (run_id, target_date);
+
+
+--
+-- Name: forecast_runs uq_forecast_runs_eval_point; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forecast_runs
+    ADD CONSTRAINT uq_forecast_runs_eval_point UNIQUE (eval_run_id, point_id);
+
+
+--
+-- Name: mhw_events uq_mhw_events_baseline_point_start; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mhw_events
+    ADD CONSTRAINT uq_mhw_events_baseline_point_start UNIQUE (baseline_id, point_id, start_date);
 
 
 --
@@ -931,6 +1511,22 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: worker_job_items uq_worker_job_items_job_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.worker_job_items
+    ADD CONSTRAINT uq_worker_job_items_job_key UNIQUE (job_id, item_key);
+
+
+--
+-- Name: worker_jobs uq_worker_jobs_idempotency_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.worker_jobs
+    ADD CONSTRAINT uq_worker_jobs_idempotency_key UNIQUE (idempotency_key);
+
+
+--
 -- Name: ix_alerts_point_date; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -952,6 +1548,76 @@ CREATE INDEX ix_audit_logs_created_at ON public.audit_logs USING btree (created_
 
 
 --
+-- Name: ix_climatology_baselines_imported; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_climatology_baselines_imported ON public.climatology_baselines USING btree (imported_at);
+
+
+--
+-- Name: ix_climatology_daily_stats_baseline; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_climatology_daily_stats_baseline ON public.climatology_daily_stats USING btree (baseline_id);
+
+
+--
+-- Name: ix_climatology_daily_stats_point_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_climatology_daily_stats_point_day ON public.climatology_daily_stats USING btree (point_id, day_of_year);
+
+
+--
+-- Name: ix_forecast_cell_metrics_point; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_forecast_cell_metrics_point ON public.forecast_cell_metrics USING btree (point_id);
+
+
+--
+-- Name: ix_forecast_cell_metrics_run_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_forecast_cell_metrics_run_status ON public.forecast_cell_metrics USING btree (eval_run_id, status);
+
+
+--
+-- Name: ix_forecast_eval_runs_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_forecast_eval_runs_created_at ON public.forecast_eval_runs USING btree (created_at);
+
+
+--
+-- Name: ix_forecast_eval_runs_job_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_forecast_eval_runs_job_id ON public.forecast_eval_runs USING btree (job_id);
+
+
+--
+-- Name: ix_forecast_eval_runs_status_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_forecast_eval_runs_status_created ON public.forecast_eval_runs USING btree (status, created_at);
+
+
+--
+-- Name: ix_forecast_runs_eval_run_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_forecast_runs_eval_run_id ON public.forecast_runs USING btree (eval_run_id);
+
+
+--
+-- Name: ix_forecast_runs_job_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_forecast_runs_job_id ON public.forecast_runs USING btree (job_id);
+
+
+--
 -- Name: ix_forecast_runs_point_created; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -966,10 +1632,38 @@ CREATE INDEX ix_forecasts_point_date ON public.forecasts USING btree (point_id, 
 
 
 --
+-- Name: ix_import_runs_job_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_import_runs_job_id ON public.import_runs USING btree (job_id);
+
+
+--
 -- Name: ix_import_runs_started_at; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX ix_import_runs_started_at ON public.import_runs USING btree (started_at);
+
+
+--
+-- Name: ix_ingestion_watermarks_source; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ix_ingestion_watermarks_source ON public.ingestion_watermarks USING btree (source_id);
+
+
+--
+-- Name: ix_mhw_events_point_start; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_mhw_events_point_start ON public.mhw_events USING btree (point_id, start_date);
+
+
+--
+-- Name: ix_mhw_events_start; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_mhw_events_start ON public.mhw_events USING btree (start_date);
 
 
 --
@@ -1012,6 +1706,27 @@ CREATE INDEX ix_observations_source ON public.observations USING btree (source_i
 --
 
 CREATE INDEX ix_query_logs_user_created ON public.query_logs USING btree (user_id, created_at);
+
+
+--
+-- Name: ix_worker_job_items_job_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_worker_job_items_job_status ON public.worker_job_items USING btree (job_id, status);
+
+
+--
+-- Name: ix_worker_jobs_claim; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ix_worker_jobs_claim ON public.worker_jobs USING btree (status, created_at) WHERE ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'retrying'::character varying])::text[]));
+
+
+--
+-- Name: uq_worker_jobs_active_import; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_worker_jobs_active_import ON public.worker_jobs USING btree (job_type) WHERE (((job_type)::text = ANY ((ARRAY['import'::character varying, 'incremental_sync'::character varying])::text[])) AND ((status)::text = ANY ((ARRAY['queued'::character varying, 'running'::character varying, 'retrying'::character varying])::text[])));
 
 
 --
@@ -1077,6 +1792,78 @@ ALTER TABLE ONLY public.audit_logs
 
 
 --
+-- Name: climatology_baselines fk_climatology_baselines_imported_by_users; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.climatology_baselines
+    ADD CONSTRAINT fk_climatology_baselines_imported_by_users FOREIGN KEY (imported_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: climatology_baselines fk_climatology_baselines_source_id_data_sources; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.climatology_baselines
+    ADD CONSTRAINT fk_climatology_baselines_source_id_data_sources FOREIGN KEY (source_id) REFERENCES public.data_sources(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: climatology_daily_stats fk_climatology_daily_stats_baseline_id_climatology_baselines; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.climatology_daily_stats
+    ADD CONSTRAINT fk_climatology_daily_stats_baseline_id_climatology_baselines FOREIGN KEY (baseline_id) REFERENCES public.climatology_baselines(id) ON DELETE CASCADE;
+
+
+--
+-- Name: climatology_daily_stats fk_climatology_daily_stats_point_id_monitoring_points; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.climatology_daily_stats
+    ADD CONSTRAINT fk_climatology_daily_stats_point_id_monitoring_points FOREIGN KEY (point_id) REFERENCES public.monitoring_points(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: forecast_cell_metrics fk_forecast_cell_metrics_eval_run_id_forecast_eval_runs; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forecast_cell_metrics
+    ADD CONSTRAINT fk_forecast_cell_metrics_eval_run_id_forecast_eval_runs FOREIGN KEY (eval_run_id) REFERENCES public.forecast_eval_runs(id) ON DELETE CASCADE;
+
+
+--
+-- Name: forecast_cell_metrics fk_forecast_cell_metrics_point_id_monitoring_points; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forecast_cell_metrics
+    ADD CONSTRAINT fk_forecast_cell_metrics_point_id_monitoring_points FOREIGN KEY (point_id) REFERENCES public.monitoring_points(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: forecast_eval_runs fk_forecast_eval_runs_job_id_worker_jobs; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forecast_eval_runs
+    ADD CONSTRAINT fk_forecast_eval_runs_job_id_worker_jobs FOREIGN KEY (job_id) REFERENCES public.worker_jobs(id) ON DELETE SET NULL;
+
+
+--
+-- Name: forecast_runs fk_forecast_runs_eval_run_id_forecast_eval_runs; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forecast_runs
+    ADD CONSTRAINT fk_forecast_runs_eval_run_id_forecast_eval_runs FOREIGN KEY (eval_run_id) REFERENCES public.forecast_eval_runs(id) ON DELETE CASCADE;
+
+
+--
+-- Name: forecast_runs fk_forecast_runs_job_id_worker_jobs; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.forecast_runs
+    ADD CONSTRAINT fk_forecast_runs_job_id_worker_jobs FOREIGN KEY (job_id) REFERENCES public.worker_jobs(id) ON DELETE SET NULL;
+
+
+--
 -- Name: forecast_runs fk_forecast_runs_point_id_monitoring_points; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1101,11 +1888,43 @@ ALTER TABLE ONLY public.forecasts
 
 
 --
+-- Name: import_runs fk_import_runs_job_id_worker_jobs; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_runs
+    ADD CONSTRAINT fk_import_runs_job_id_worker_jobs FOREIGN KEY (job_id) REFERENCES public.worker_jobs(id) ON DELETE SET NULL;
+
+
+--
 -- Name: import_runs fk_import_runs_source_id_data_sources; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.import_runs
     ADD CONSTRAINT fk_import_runs_source_id_data_sources FOREIGN KEY (source_id) REFERENCES public.data_sources(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: ingestion_watermarks fk_ingestion_watermarks_source_id_data_sources; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ingestion_watermarks
+    ADD CONSTRAINT fk_ingestion_watermarks_source_id_data_sources FOREIGN KEY (source_id) REFERENCES public.data_sources(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: mhw_events fk_mhw_events_baseline_id_climatology_baselines; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mhw_events
+    ADD CONSTRAINT fk_mhw_events_baseline_id_climatology_baselines FOREIGN KEY (baseline_id) REFERENCES public.climatology_baselines(id) ON DELETE CASCADE;
+
+
+--
+-- Name: mhw_events fk_mhw_events_point_id_monitoring_points; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mhw_events
+    ADD CONSTRAINT fk_mhw_events_point_id_monitoring_points FOREIGN KEY (point_id) REFERENCES public.monitoring_points(id) ON DELETE RESTRICT;
 
 
 --
@@ -1146,6 +1965,14 @@ ALTER TABLE ONLY public.observations
 
 ALTER TABLE ONLY public.query_logs
     ADD CONSTRAINT fk_query_logs_user_id_users FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: worker_job_items fk_worker_job_items_job_id_worker_jobs; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.worker_job_items
+    ADD CONSTRAINT fk_worker_job_items_job_id_worker_jobs FOREIGN KEY (job_id) REFERENCES public.worker_jobs(id) ON DELETE CASCADE;
 
 
 --

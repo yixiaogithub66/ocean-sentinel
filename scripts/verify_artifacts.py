@@ -1,6 +1,8 @@
 """Verify report/code provenance independently of Windows/Unix text newlines."""
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +22,11 @@ def main():
     current = science.get("current_implementation_sha256", science["implementation_sha256"])
     for name, checksum in current.items():
         assert canonical_hash(ROOT / "backend" / name) == checksum, f"Science implementation changed: {name}"
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts/verify_sql_assets.py")],
+        cwd=ROOT,
+        check=True,
+    )
     print("Report, PDF and scientific implementation checksums verified.")
 
 
