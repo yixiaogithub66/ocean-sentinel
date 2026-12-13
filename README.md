@@ -121,6 +121,7 @@ npx.cmd prettier --check src
 - [数据库设计与完整数据字典](docs/database-design.md)、[需求追踪矩阵](docs/traceability.md)
 - [数据库初始化 SQL、结构快照与查询实例](database/README.md)
 - [课程设计报告源稿](docs/course-report.md)、[课程设计报告 PDF](docs/海温智测课程设计报告.pdf)
+- [期末答辩 PPT](docs/presentation/海温智测-期末答辩.pptx)、[答辩 PDF](docs/presentation/海温智测-期末答辩.pdf)、[逐页讲稿](docs/presentation/期末答辩-讲稿.md)
 - [应用开发演示稿：HTML、PPTX与核验说明](docs/presentation/README.md)
 - [架构决策](docs/adr.md)、[测试与运行证据](docs/verification.md)
 

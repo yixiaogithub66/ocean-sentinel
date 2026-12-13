@@ -1,0 +1,159 @@
+{
+  "status": "passed",
+  "prepared_at": "2026-12-13T06:39:20+00:00",
+  "pptx": {
+    "path": "docs\\presentation\\海温智测-期末答辩.pptx",
+    "bytes": 456505,
+    "sha256": "a8e0bbe187fabfeefcfdf78b4d0893ad3b6983d8dd5a417e39c5ca5c8b425863"
+  },
+  "pdf": {
+    "path": "docs\\presentation\\海温智测-期末答辩.pdf",
+    "bytes": 731386,
+    "sha256": "34b5a1f44b4f33cb03b259109efc4cddb3c800f5671ad63c9160123b61c1b40c",
+    "pages": 12
+  },
+  "slide_count": 12,
+  "aspect_ratio": 1.777733,
+  "notes": {
+    "all_slides_have_notes": true,
+    "total_characters": 1920,
+    "file": "docs/presentation/期末答辩-讲稿.md"
+  },
+  "slides": [
+    {
+      "page": 1,
+      "text_shapes": 12,
+      "notes_present": true,
+      "notes_characters": 141,
+      "replacement_character": false
+    },
+    {
+      "page": 2,
+      "text_shapes": 27,
+      "notes_present": true,
+      "notes_characters": 73,
+      "replacement_character": false
+    },
+    {
+      "page": 3,
+      "text_shapes": 18,
+      "notes_present": true,
+      "notes_characters": 104,
+      "replacement_character": false
+    },
+    {
+      "page": 4,
+      "text_shapes": 18,
+      "notes_present": true,
+      "notes_characters": 144,
+      "replacement_character": false
+    },
+    {
+      "page": 5,
+      "text_shapes": 44,
+      "notes_present": true,
+      "notes_characters": 168,
+      "replacement_character": false
+    },
+    {
+      "page": 6,
+      "text_shapes": 25,
+      "notes_present": true,
+      "notes_characters": 157,
+      "replacement_character": false
+    },
+    {
+      "page": 7,
+      "text_shapes": 34,
+      "notes_present": true,
+      "notes_characters": 141,
+      "replacement_character": false
+    },
+    {
+      "page": 8,
+      "text_shapes": 23,
+      "notes_present": true,
+      "notes_characters": 189,
+      "replacement_character": false
+    },
+    {
+      "page": 9,
+      "text_shapes": 20,
+      "notes_present": true,
+      "notes_characters": 253,
+      "replacement_character": false
+    },
+    {
+      "page": 10,
+      "text_shapes": 25,
+      "notes_present": true,
+      "notes_characters": 229,
+      "replacement_character": false
+    },
+    {
+      "page": 11,
+      "text_shapes": 30,
+      "notes_present": true,
+      "notes_characters": 184,
+      "replacement_character": false
+    },
+    {
+      "page": 12,
+      "text_shapes": 18,
+      "notes_present": true,
+      "notes_characters": 137,
+      "replacement_character": false
+    }
+  ],
+  "checks": {
+    "no_replacement_characters": true,
+    "no_todo_marker": true,
+    "real_evidence_numbers": true,
+    "ai_disclosure_present": true,
+    "identity_present": true
+  },
+  "visual_qa": {
+    "renderer": "Microsoft PowerPoint export + Poppler pdftoppm",
+    "dpi": 90,
+    "all_slides_reviewed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "contact_sheet": ".local/final-defense-final/contact-sheet.png",
+    "full_resolution_reviewed": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "issues_remaining": []
+  },
+  "source_media": [
+    "docs/media/final/dashboard.png",
+    "docs/media/final/dashboard-map.png",
+    "docs/media/final/ai-result.png"
+  ],
+  "limitations": [
+    "class and supervisor fields remain for the submitter",
+    "8-10 minute operation video is not included",
+    "the deck reports historical gridded analysis, not live station observations"
+  ]
+}

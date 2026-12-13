@@ -350,7 +350,7 @@ class ReportDocument(BaseDocTemplate):
             topMargin=23 * mm,
             bottomMargin=20 * mm,
             title="海温智测数据库课程设计报告",
-            author="课程设计提交者（个人信息待填写）",
+            author="易潇",
         )
         self.styles = styles
         frame = Frame(

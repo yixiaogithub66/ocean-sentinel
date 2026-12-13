@@ -421,7 +421,7 @@
 - 影响面（文件 / 接口）：`services/job_manager.py`、`worker.py`、`ocean_data.py`、`incremental.py`、`forecasting.py`、`forecast_evaluation.py`、`marine_heatwave_service.py`、`api/science.py`、`api/data.py`、`alembic/versions/b9...`、对应测试与文档。
 - 回滚：保留当前工作树；不得回退已完成业务run保护、水位完整性证明或提交前租约校验。
 - 依赖：T-038、T-039。
-- 备注：后端192项pytest、前端54项Vitest、Ruff、Alembic check、TypeScript、Vite build、Prettier通过；backend/worker/web重建后四服务healthy。真实MHW重评173/173、0降级、2,546事件；浏览器10项工作流、七页桌面与390px 0横溢、0脚本错误，CSV 1,211行。报告PDF由24页重排为23页。最终空卷E2E见T-041；个人信息、录像、T-005 Tag仍待完成。
+- 备注：后端192项pytest、前端54项Vitest、Ruff、Alembic check、TypeScript、Vite build、Prettier通过；backend/worker/web重建后四服务healthy。真实MHW重评173/173、0降级、2,546事件；浏览器10项工作流、七页桌面与390px 0横溢、0脚本错误，CSV 1,211行。报告PDF当时由24页重排为23页；2026-12-13加入核心数据字典摘要后最终为24页。最终空卷E2E见T-041；个人信息、录像、T-005 Tag仍待完成。
 
 ### T-041 最终空命名卷端到端闭环
 
@@ -442,3 +442,13 @@
 - 回滚：不涉及数据库结构；删除本次查询审计记录即可，不修改观测和模型配置。
 - 依赖：T-041、已配置的校内网关密钥、当前演示栈。
 - 备注：模型 `DeepSeek-V4.1-Flash`；API query id 20 端到端 3.105 秒、SQL 87.79 ms；浏览器 query id 23 端到端 6.944 秒；删除请求 query id 21 被 400 拒绝并记为 blocked。该结果只证明当前连通性与工作流，不是模型质量或对抗鲁棒性基准。
+
+### T-043 课程设计报告与期末答辩材料
+
+- 状态：done
+- 目标：按2026年秋课程指南完成系统设计与开发报告，并生成可直接用于期末答辩的逐页材料。
+- 验收：报告14,980个汉字、24页，包含问题定义、可行性、需求/数据字典/数据流、ER、逻辑/物理设计、实现、测试、部署运维；PDF含向量架构图、核心ER图和真实界面；答辩PPT为12页、16:9、含真实截图、最新E2E数据和逐页讲解备注。
+- 影响面（文件 / 接口）：`docs/course-report.md`、`docs/海温智测课程设计报告.pdf`、`docs/presentation/海温智测-期末答辩.pptx`、`docs/presentation/海温智测-期末答辩.pdf`、`docs/presentation/期末答辩-讲稿.md`、`docs/media/final/`。
+- 回滚：删除新增的答辩PPT、讲稿与媒体目录即可；报告改动可通过版本控制回退，不影响数据库结构。
+- 依赖：T-040、T-041、T-042；课程指南`数据库系统原理课程设计指南-2026年秋`。
+- 备注：已写入姓名`易潇`、学号`2453783`；班级、指导教师和8–10分钟完整演示录像仍待提交者确认/完成。报告和PPT均保留AI辅助披露。
